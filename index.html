@@ -2150,6 +2150,7 @@ function boardHTML(rows, me){
 let boardMission = null, boardTab = 'flight';
 async function fetchBoard(url){ try { const fn=url.includes('overall')?'mx_overall_board':'mx_mission_board'; const mission=(url.match(/mission=([^&]+)/)||[])[1]; const r=await fetch(apiUrl(fn),{method:'POST',headers:apiHead(),body:JSON.stringify({p_player:online.me(),p_mission:mission?decodeURIComponent(mission):null})}); if(!r.ok) return null; const d=await r.json(); return d&&Array.isArray(d.top)?d:null; } catch(e){ return null; } }
 function applyMissionMenu(m){
+  if (store.get('pilot-name') && !store.get('pilot-sync1')){ store.set('pilot-sync1',1); [...MISSIONS.values()].forEach(m=>{const b=missionBest(m); if(b!=null) online.rpc('mx_mission_land',{p_player:online.me(),p_mission:m.id,p_score:b}).catch(()=>{});}); }
   const u = m.menu || {};
   $('mDate').textContent = u.date || 'Flight'; const top1 = missionBoard(m)[0]; $('mTop').textContent = top1 != null ? '🥇 ' + (store.get('pilot-name') || 'You') + ' · ' + top1 : '🥇 —'; $('mApt').textContent = u.title || m.label;
   $('mSub').textContent = u.sub || ''; $('mTag').textContent = u.tag || 'Your flight';
@@ -2362,7 +2363,7 @@ $('pilot').addEventListener('submit', async e => {
   store.set('pilot-name', n); store.set('pilot-country', $('pCountry').value); $('pilot').hidden = true; b.textContent = 'Save'; // saved on this phone first, never lost
   try { const no = await online.rpc('mx_set_pilot', {p_player:online.me(), p_name:n, p_country:$('pCountry').value}, online.day || todayNum());
     if (no && (no.exists || no.taken)){ store.set('pilot-name', ''); $('pilot').hidden = false; err.textContent = 'This name is already taken. Pick another name.'; err.hidden = false; return; }
-    if (no && no.blocked){ store.set('pilot-name', ''); $('pilot').hidden = false; return noSite(); } if (cf(online.day || todayNum())) store.set('pilot-cf', 1);
+    if (no && no.blocked){ store.set('pilot-name', ''); $('pilot').hidden = false; return noSite(); } if (cf(online.day || todayNum())) store.set('pilot-cf', 1); [...MISSIONS.values()].forEach(m=>{const b=missionBest(m); if(b!=null) online.rpc('mx_mission_land',{p_player:online.me(),p_mission:m.id,p_score:b}).catch(()=>{});});
     if (!$('board').hidden){ $('bList').insertAdjacentHTML('beforebegin', '<p class="live" id="bSaved"><b>\u2713 Saved as ' + esc(n) + '.</b> The leaderboard updates within a minute.</p>'); return; }
     if (myRank) $('rLive').innerHTML = '<b>\u2713 Saved as ' + esc(n) + '. Rank ' + myRank.rank.toLocaleString() + '</b> on today\u2019s leaderboard. Best ' + myRank.score + ', ' + tryTxt(myRank.tries) + '.';
     else $('rLive').insertAdjacentHTML('beforeend', ' Saved as ' + esc(n) + '.'); }
