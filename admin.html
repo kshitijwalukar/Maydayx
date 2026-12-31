@@ -1,12 +1,46 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mission admin</title>
-<style>body{font:17px system-ui;margin:16px;background:#111c26;color:#fff}input,button{font:inherit;padding:10px}label{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #345}label input{width:24px;height:24px}h3{margin-top:24px}</style>
-<h2>Missions players can see</h2><input id="key" type="password" placeholder="Password"> <button id="open">Open</button><p id="msg"></p><div id="list"></div><iframe id="game" src="/" hidden></iframe>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mission admin</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;margin:0;background:#0b1620;color:#eaf2f8;padding:20px 16px 110px}
+main{max-width:620px;margin:auto}h1{font-size:24px;margin:0 0 4px}p{color:#93a9bb;margin:0 0 16px}
+.card{background:#132435;border:1px solid #27405a;border-radius:16px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px}input[type=password]{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #35526f;background:#0b1620;color:#fff;font:inherit}
+button{font:600 16px system-ui;padding:12px 20px;border-radius:10px;border:0;background:#2460e6;color:#fff;cursor:pointer}button:disabled{opacity:.4;cursor:default}button.ghost{background:#27405a}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#5fdcf5;margin:0 0 6px}
+label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #223a52;cursor:pointer}
+label input{appearance:none;flex:none;width:46px;height:26px;border-radius:20px;background:#3a5069;position:relative;margin:0;cursor:pointer}
+label input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+label input:checked{background:#18b877}label input:checked::after{left:23px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#132435;border-top:1px solid #27405a;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#bar>div{max-width:620px;margin:auto;display:flex;align-items:center;gap:10px}#count{flex:1;color:#93a9bb}[hidden]{display:none!important}
+</style>
+<main><h1>Mission admin</h1><p>Switch a mission on to make it live. Missions that are off show as “Coming soon”.</p>
+<form class="card" id="login"><div class="row"><input id="key" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password"><button>Open</button></div></form>
+<p id="msg" role="status"></p><div id="list"></div></main>
+<div id="bar" hidden><div><span id="count"></span><button class="ghost" id="cancel">Cancel</button><button id="save">Save</button></div></div>
+<iframe id="game" src="/" hidden></iframe>
 <script>
 const $=i=>document.getElementById(i);
-const api=async body=>{const r=await fetch('/api/mx_admin_set',{method:'POST',body:JSON.stringify({key:$('key').value,...body})});const d=await r.json();if(!r.ok)throw Error(d.error);return d;};
-$('open').onclick=async()=>{ try{ const off=(await api({})).hidden, list=$('game').contentWindow.mxList(); list.length; $('list').textContent=''; $('msg').textContent='Ticked means players can see it.'; let sec;
-  for(const [id,name,s] of list){ if(s!==sec){const h=document.createElement('h3');h.textContent=sec=s;$('list').append(h);}
-    const l=document.createElement('label'),c=document.createElement('input'); c.type='checkbox'; c.checked=!off.includes(id); l.append(name,c); $('list').append(l);
-    c.onchange=()=>api({mission:id,on:c.checked}).then(()=>$('msg').textContent='Saved.').catch(e=>{c.checked=!c.checked;$('msg').textContent=e.message;}); }
-}catch(e){ $('msg').textContent=e.message||'Wait for the game to load, then tap Open again.'; } };
-</script>
+let boxes=[], busy=false;
+const api=async body=>{
+  let r; try{ r=await fetch('/api/mx_admin_set',{method:'POST',body:JSON.stringify({key:$('key').value,...body})}); }
+  catch(e){ throw Error('Cannot reach the server. Open this page from your deployed site, not as a local file.'); }
+  const d=await r.json().catch(()=>({error:'No server here. Deploy with _worker.js.'})); if(!r.ok||d.error)throw Error(d.error||'Request failed'); return d; };
+const changed=()=>boxes.filter(b=>b.c.checked!==b.was);
+function refresh(){ const n=changed().length; $('count').textContent=n?n+' unsaved change'+(n>1?'s':''):'No changes'; $('save').disabled=$('cancel').disabled=busy||!n; boxes.forEach(b=>b.c.disabled=busy); }
+$('login').onsubmit=async e=>{ e.preventDefault(); $('msg').textContent='Loading…';
+  try{ const off=(await api({})).hidden, mx=$('game').contentWindow.mxList;
+    if(!mx)throw Error('Wait for the game to load, then tap Open again.');
+    $('list').textContent=''; boxes=[]; let sec, card;
+    for(const [id,name,s] of mx()){
+      if(s!==sec){ card=document.createElement('section'); card.className='card'; const h=document.createElement('h3'); h.textContent=sec=s; card.append(h); $('list').append(card); }
+      const l=document.createElement('label'), t=document.createElement('span'), c=document.createElement('input');
+      t.textContent=name; c.type='checkbox'; c.checked=!off.includes(id); c.onchange=()=>{ $('msg').textContent=''; refresh(); }; l.append(t,c); card.append(l); boxes.push({id,c,was:c.checked}); }
+    $('msg').textContent=''; $('login').hidden=true; $('bar').hidden=false; refresh();
+  }catch(e){ $('msg').textContent=e.message; } };
+$('cancel').onclick=()=>{ boxes.forEach(b=>b.c.checked=b.was); $('msg').textContent='Changes discarded.'; refresh(); };
+$('save').onclick=async()=>{ busy=true; refresh(); $('msg').textContent='Saving…';
+  try{ for(const b of changed()){ await api({mission:b.id,on:b.c.checked}); b.was=b.c.checked; } $('msg').textContent='Saved.'; }
+  catch(e){ $('msg').textContent='Not everything saved: '+e.message; }
+  busy=false; refresh(); };
+onbeforeunload=e=>{ if(changed().length)e.preventDefault(); };
+</script></html>
