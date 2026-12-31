@@ -2508,7 +2508,10 @@ function fillPick(){ { const cur=activeMission||(S.F&&S.F.mission)||MISSIONS.get
 }
 async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'flight';
   $('bTabs').hidden = false; $('bTabOverall').className = boardTab === 'overall' ? 'on' : 'ghost'; $('bTabFlight').className = boardTab === 'flight' ? 'on' : 'ghost';
-  $('bTabFlight').textContent = m.menu.date || 'This flight';
+  $('bTabFlight').textContent = 'By mission';
+  const clean = x => x.label.replace(/^\d+\.\s*/, '');
+  let pk = $('bPick'); if (!pk){ pk = document.createElement('select'); pk.id = 'bPick'; pk.setAttribute('aria-label','Choose mission'); pk.style.cssText = 'width:100%;min-height:46px;margin:8px 0;padding:0 12px;border-radius:10px;font:600 16px Barlow,sans-serif;background:#123e66;color:#fff;border:2px solid #5fd0ff'; $('bTabs').after(pk); pk.onchange = () => showMissionBoard(MISSIONS.get(pk.value), 'flight'); }
+  pk.innerHTML = [...MISSIONS.values()].filter(x => !x.soon).map(x => '<option value="' + x.id + '">' + esc(clean(x)) + '</option>').join(''); pk.value = m.id; pk.hidden = boardTab === 'overall';
   $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bList').textContent = 'Loading…';
   const nm = store.get('pilot-name') || 'You';
   if (boardTab === 'overall'){ // highest from all flights, added up
@@ -2518,7 +2521,7 @@ async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'fl
     const d = await fetchBoard('/api/overall_board'); if (boardTab !== 'overall' || boardMission !== m) return;
     $('bList').innerHTML = d && d.top.length ? boardHTML(d.top, d.me) : boardHTML(myTotal ? [{rank:1, name:nm, score:myTotal, me:true, sub:bests.length + ' flights'}] : [], null);
   } else { // this flight only, high scores for that flight
-    $('bDay').textContent = m.menu.date || 'Flight'; $('bTitle').textContent = m.menu.title + ' leaderboard';
+    $('bDay').textContent = 'By mission'; $('bTitle').textContent = m.menu.title + ' leaderboard';
     const rows = missionBoard(m); $('bNums').innerHTML = '<div>Best<b>' + (rows[0] ?? '—') + '</b></div><div>Flights<b>' + rows.length + '</b></div><div>Latest<b>' + (rows.length ? rows[rows.length-1] : '—') + '</b></div>';
     const d = await fetchBoard('/api/mission_board?mission=' + encodeURIComponent(m.id)); if (boardTab !== 'flight' || boardMission !== m) return;
     $('bList').innerHTML = d && d.top.length ? boardHTML(d.top, d.me) : boardHTML(rows.map((v,i) => ({rank:i+1, name:nm, score:v, me:i===0})), null);
@@ -2703,7 +2706,7 @@ $('pilot').addEventListener('submit', async e => {
 const cell = (v, l) => '<div><b>' + (v == null ? '–' : Number(v).toLocaleString()) + '</b>' + l + '</div>';
 let bDay = 0, bFrom = 'menu';
 async function showBoard(n){
-  bDay = n; const F = flight(n), t = todayNum();
+  bDay = n; if ($('bPick')) $('bPick').hidden = true; const F = flight(n), t = todayNum();
   $('menu').hidden = $('res').hidden = true; $('board').hidden = false;
   $('bDay').textContent = fmtDate(dateOf(n)); $('bTitle').textContent = F.a.city + ', ' + F.ch.name; $('bNums').innerHTML = ''; $('bList').textContent = 'Loading…'; $('pilot').hidden = true; if ($('bSaved')) $('bSaved').remove();
   try {
@@ -2715,7 +2718,7 @@ async function showBoard(n){
   } catch(e){ if (bDay !== n) return; $('bList').textContent = 'Couldn\u2019t load the leaderboard. Please send us a screenshot. (' + String(e && (e.name === 'AbortError' ? 'timeout' : e.message)).slice(0, 60) + ')'; }
 }
 async function showTotal(){
-  const n = bDay = -1; $('menu').hidden = $('res').hidden = true; $('board').hidden = false; const N = x => Number(x).toLocaleString();
+  const n = bDay = -1; if ($('bPick')) $('bPick').hidden = true; $('menu').hidden = $('res').hidden = true; $('board').hidden = false; const N = x => Number(x).toLocaleString();
   $('bDay').textContent = 'All challenges'; $('bTitle').textContent = 'Total points'; $('bNums').innerHTML = ''; $('bList').textContent = 'Loading…'; $('pilot').hidden = true; if ($('bSaved')) $('bSaved').remove();
   try {
     let d; for (let i = 0; ; i++) try { d = await online.totals(); if (!d || !d.top) throw new Error('empty'); break; } catch(e){ if (i >= 3 || bDay !== n) throw e; $('bList').textContent = 'Still loading…'; await new Promise(r => setTimeout(r, 700 + i * 900)); }
