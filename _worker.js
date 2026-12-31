@@ -22,6 +22,15 @@ async function handleApi(request,env){
   const db=env.DB;
   if(!db)return json({error:'D1 binding DB missing'},500);
   try{
+    if(fn==='mx_hidden'||fn==='mx_admin_set'){
+      await db.prepare(`CREATE TABLE IF NOT EXISTS mx_hidden(mission TEXT PRIMARY KEY)`).run();
+      if(fn==='mx_admin_set'){
+        const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(b.key||''))))].map(x=>x.toString(16).padStart(2,'0')).join('');
+        if(hash!=='54a3831c345c6d35ec25e54046933d1e623eda66140c56d424a782010469742d')return json({error:'Wrong password'},403);
+        if(b.mission)await db.prepare(b.on?`DELETE FROM mx_hidden WHERE mission=?1`:`INSERT OR IGNORE INTO mx_hidden(mission) VALUES(?1)`).bind(b.mission).run();
+      }
+      return json({hidden:(await db.prepare(`SELECT mission FROM mx_hidden`).all()).results.map(x=>x.mission)});
+    }
     if(fn==='mx_check_name'){
       const r=await db.prepare(`SELECT 1 x FROM mx_pilots WHERE lower(name)=lower(trim(?1)) AND player<>?2`).bind(b.p_name||'',b.p_player||'').first();
       return json({exists:!!r});
