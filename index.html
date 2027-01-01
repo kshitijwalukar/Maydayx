@@ -2859,22 +2859,44 @@ $('full').addEventListener('click',fsToggle);
   setInterval(()=>{ const on=!!fsOn(); x.hidden=!on||!$('hud').hidden; const f=$('full'), t=on?'✕':'⛶'; if(f.textContent!==t){ f.textContent=t; f.setAttribute('aria-label',on?'Exit full screen':'Full screen'); } },300); }
 $('mHide').addEventListener('click',()=>{ const d=document.querySelector('#menu .dock'); d.hidden=!d.hidden; });
 $('mHelp').addEventListener('click',()=>{ const d=document.querySelector('#menu .dock'); d.hidden=false; const h=d.querySelector('details'); h.open=!h.open; h.scrollIntoView(); });
+function mapLand(c,F,k){ // what is really around the plane: ground, water, town, mountains
+  const a=F.a, sea=a.ship, bio=a.bio, city=F.river||F.roof;
+  c.fillStyle=sea?'#14598a':bio==='sand'?'#a8925e':bio==='rock'?'#6f6a55':city?'#5d6b55':'#466f3c'; c.fillRect(-130,-130,260,260);
+  let sz=240; while(sz*k<17) sz*=2;
+  const R=135/k, h=(i,j,n)=>{ const v=Math.sin(i*127.1+j*311.7+n*74.7)*43758.55; return v-Math.floor(v); };
+  for(let i=Math.floor((S.x-R)/sz);i<=(S.x+R)/sz;i++) for(let j=Math.floor((S.z-R)/sz);j<=(S.z+R)/sz;j++){
+    const wx=(i+.5)*sz, x=(i*sz-S.x)*k, y=(j*sz-S.z)*k, d=sz*k, r=h(i,j,1);
+    if(sea||(a.sea&&wx*a.sea.side>a.sea.dist)){ c.fillStyle='#14598a'; c.fillRect(x,y,d+1,d+1); if(r>.6){ c.fillStyle='rgba(190,230,255,.35)'; c.fillRect(x+d*h(i,j,2)*.7,y+d*h(i,j,3),d*.3,1.5); } continue; }
+    c.fillStyle=r<.5?'rgba(255,240,150,'+(r*.34)+')':'rgba(0,30,10,'+((r-.5)*.5)+')'; c.fillRect(x+1,y+1,d-1,d-1);
+    if(a.mtn && Math.abs(wx)>a.mtn.corr && (!a.mtn.side||wx*a.mtn.side>0)){ const px=x+d*h(i,j,2)*.4, w=d*(.6+h(i,j,3)*.4);
+      c.fillStyle='#8b7a62'; c.beginPath(); c.moveTo(px,y+d); c.lineTo(px+w/2,y); c.lineTo(px+w,y+d); c.fill();
+      c.fillStyle=a.snow?'#f2f6fa':'#b3a287'; c.beginPath(); c.moveTo(px+w*.34,y+d*.32); c.lineTo(px+w/2,y); c.lineTo(px+w*.66,y+d*.32); c.fill(); continue; }
+    const town=city||(a.town&&wx*a.town.side>150&&Math.abs(wx)<500+900*a.town.size);
+    if(town||h(i,j,4)>.93) for(let n=0;n<(town?4:1);n++){ c.fillStyle=['#e4ddcc','#c9b9a2','#d98f6c','#b9c4cc'][(h(i,j,n+5)*4)|0]; c.fillRect(x+d*(.1+.45*(n%2)+h(i,j,n+9)*.1),y+d*(.1+.45*(n>>1)),d*.27,d*.27); }
+    else if(h(i,j,6)>.75){ c.fillStyle='#2c5c33'; c.beginPath(); c.arc(x+d*h(i,j,7),y+d*h(i,j,8),d*.14,0,7); c.fill(); }
+  }
+  if(F.river){ const x=(-160-S.x)*k, w=320*k; c.fillStyle='#2391bd'; c.fillRect(x,-130,w,260); c.fillStyle='#e8dcb4'; c.fillRect(x-3,-130,3,260); c.fillRect(x+w,-130,3,260); }
+  if(F.tod==='night'){ c.fillStyle='rgba(3,12,35,.5)'; c.fillRect(-130,-130,260,260); }
+  const v=c.createRadialGradient(0,0,70,0,0,132); v.addColorStop(0,'rgba(4,16,30,0)'); v.addColorStop(1,'rgba(4,16,30,.65)'); c.fillStyle=v; c.fillRect(-130,-130,260,260);
+}
 function drawMap(){
   const F=S.F, fly=!!F&&S.mode==='fly';
   for(const g of gates) g.visible=fly&&!S.ground&&F.wx!=='fog'&&g.position.z<S.z-100;
   if(!fly||$('hud').hidden) return;
   $('hVs').style.color=S.vy*196.85<-900?'#ffae2b':'';
   const c=$('map').getContext('2d'), L=F.a.len, k=Math.min(.12,100/Math.max(200,Math.hypot(S.x,S.z)));
-  c.fillStyle='#14324a'; c.fillRect(0,0,260,260); c.save(); c.translate(130,130);
-  c.strokeStyle='rgba(94,255,154,.5)'; c.lineWidth=2; for(const r of [50,100]){ c.beginPath(); c.arc(0,0,r,0,7); c.stroke(); }
-  c.fillStyle='#fff'; c.font='700 22px Barlow,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
-  ['N','E','S','W'].forEach((t,i)=>{ const a=(i*90-(F.a.hdg||0))*DEG; c.fillText(t,Math.sin(a)*112,-Math.cos(a)*112); });
-  if(F.wx!=='fog'){ const w=Math.max(8,(F.river?320:45)*k), x=-S.x*k, z=-S.z*k;
-    c.fillStyle=F.river?'#2f9fc4':'#aab6bf'; c.fillRect(x-w/2,z-L*k,w,L*k);
-    c.strokeStyle='#5dff9a'; c.setLineDash([7,6]); c.beginPath(); c.moveTo(x,z); c.lineTo(x,z+300); c.stroke(); c.setLineDash([]);
-    c.fillStyle='#ff3b6b'; c.fillRect(x-w/2-4,z+F.stop*k-2,w+8,5); }
-  c.rotate(S.psi); c.fillStyle='#fff'; c.beginPath(); c.moveTo(0,-18); c.lineTo(5,-4); c.lineTo(20,6); c.lineTo(4,5); c.lineTo(8,17); c.lineTo(-8,17); c.lineTo(-4,5); c.lineTo(-20,6); c.lineTo(-5,-4); c.fill(); c.restore();
-  c.fillText((Math.hypot(S.x,S.z)/1000).toFixed(1)+' km',130,202);
+  c.save(); c.translate(130,130);
+  mapLand(c,F,k);
+  const sw=performance.now()/900%6.283; for(let i=0;i<14;i++){ c.fillStyle='rgba(76,210,240,'+(.012*(i+1))+')'; c.beginPath(); c.moveTo(0,0); c.arc(0,0,100,sw+i*.06,sw+(i+1)*.06); c.fill(); }
+  c.lineWidth=1.5; c.strokeStyle='rgba(120,220,240,.28)'; for(const r of [36,68,100]){ c.beginPath(); c.arc(0,0,r,0,7); c.stroke(); }
+  for(let i=0;i<36;i++){ const a=i*10*DEG, r0=i%9?122:117; c.beginPath(); c.moveTo(Math.sin(a)*r0,-Math.cos(a)*r0); c.lineTo(Math.sin(a)*127,-Math.cos(a)*127); c.stroke(); }
+  if(F.wx!=='fog'){ const w=Math.max(9,(F.river?320:45)*k), x=-S.x*k, z=-S.z*k;
+    if(!F.river){ c.fillStyle='#39434c'; c.fillRect(x-w/2,z-L*k,w,L*k); c.strokeStyle='#fff'; c.lineWidth=1.5; c.strokeRect(x-w/2,z-L*k,w,L*k); }
+    c.strokeStyle='#5dff9a'; c.lineWidth=3; c.setLineDash([8,6]); c.beginPath(); c.moveTo(x,z); c.lineTo(x,z+300); c.stroke(); c.setLineDash([]);
+    c.fillStyle='#ff4d78'; c.fillRect(x-w/2-5,z+F.stop*k-3,w+10,6); }
+  c.font='700 25px Barlow,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+  ['N','E','S','W'].forEach((t,i)=>{ const a=(i*90-(F.a.hdg||0))*DEG, px=Math.sin(a)*105, py=-Math.cos(a)*105; c.fillStyle='rgba(6,20,34,.85)'; c.beginPath(); c.arc(px,py,16,0,7); c.fill(); c.fillStyle=t==='N'?'#ffc94a':'#fff'; c.fillText(t,px,py+1); });
+  c.rotate(S.psi); c.shadowColor='#4cd2f0'; c.shadowBlur=14; c.fillStyle='#fff'; c.beginPath(); c.moveTo(0,-22); c.lineTo(5,-6); c.lineTo(23,6); c.lineTo(23,10); c.lineTo(4,5); c.lineTo(3,15); c.lineTo(10,21); c.lineTo(-10,21); c.lineTo(-3,15); c.lineTo(-4,5); c.lineTo(-23,10); c.lineTo(-23,6); c.lineTo(-5,-6); c.fill(); c.restore();
   const h=$('att').getContext('2d'); h.save(); h.translate(76,76); h.rotate(-S.phi); const y=S.th/DEG*4;
   h.fillStyle='#3b8fd4'; h.fillRect(-120,-160,240,160+y); h.fillStyle='#8a5a2b'; h.fillRect(-120,y,240,160); h.fillStyle='#fff'; h.fillRect(-120,y-1,240,2);
   for(const q of [-10,-5,5,10]) h.fillRect(-14,y-q*4,28,2);
@@ -3607,5 +3629,10 @@ html body #res #again{font-size:18px}
 @media (orientation:landscape) and (max-height:520px){html body #res .card{max-width:760px}html body #res #rBody{columns:2;column-gap:18px}html body #res #rBody>*{break-inside:avoid}}
 </style><style>body.noaid #slope,body.noaid #gs,body.noaid #papi{display:none!important}</style><style>/* header icons must take taps although the header itself lets them through */
 #menu .mHead button,#menu .mHead a,#menu .mHead #insta{pointer-events:auto!important;position:relative;z-index:2}</style><style>html body #menu:has(#feat:not([hidden])) .mHead{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}html body #menu:has(#feat:not([hidden])) #feat{padding:6px 9px!important;margin-bottom:-22px!important}html body #menu:has(#feat:not([hidden])) #feat+.dock{padding:27px 8px calc(4px + env(safe-area-inset-bottom))!important;max-height:60%!important}html body #menu:has(#feat:not([hidden])) #feat+.dock:has(details[open]){max-height:90%!important}html body #menu:has(#feat:not([hidden])) #feat .fName{margin-top:1px!important}html body #menu:has(#feat:not([hidden])) #feat #fName{font-size:20px!important}html body #menu:has(#feat:not([hidden])) #feat #fDesc{font-size:11px!important;line-height:1.2!important;margin-top:1px!important;max-width:100%!important}html body #menu:has(#feat:not([hidden])) #feat .fBot{margin-top:4px!important;align-items:center!important}html body #menu:has(#feat:not([hidden])) #feat #fPlay{font-size:15px!important;min-height:30px!important;padding:4px 10px!important}html body #menu:has(#feat:not([hidden])) .look .ro{gap:3px!important}html body #menu:has(#feat:not([hidden])) .look .ro span{font-size:10px!important;padding:2px 6px!important;margin:0!important;line-height:1.3!important}html body #menu:has(#feat:not([hidden])) .look .ro b{font-size:11px!important}html body #menu:has(#feat:not([hidden])) #ils{width:84px!important;height:84px!important;top:4px!important}html body #menu:has(#feat:not([hidden])) #tabs button{min-height:32px!important;font-size:11.5px!important;line-height:1.05!important}html body #menu:has(#feat:not([hidden])) .nav{margin-top:5px!important;margin-bottom:5px!important}html body #menu:has(#feat:not([hidden])) .nav button{min-height:34px!important;height:34px!important}html body #menu:has(#feat:not([hidden])) .nav select{min-height:34px!important;height:34px!important;font-size:14px!important}html body #menu:has(#feat:not([hidden])) .info{padding-top:5px!important;padding-bottom:5px!important;margin-top:0!important;margin-bottom:0!important}html body #menu:has(#feat:not([hidden])) #mApt{font-size:21px!important;line-height:1.1!important}html body #menu:has(#feat:not([hidden])) #mApt::after{font-size:10px!important;padding:1px 5px!important}html body #menu:has(#feat:not([hidden])) #mSub{font-size:11.5px!important;margin:0!important}html body #menu:has(#feat:not([hidden])) #mGoal{font-size:14px!important;margin:3px 0!important}html body #menu:has(#feat:not([hidden])) #mBest{font-size:11px!important;margin:0!important}html body #menu:has(#feat:not([hidden])) .go{margin-top:6px!important}html body #menu:has(#feat:not([hidden])) .go button{min-height:40px!important;height:40px!important;font-size:15px!important;margin-top:0!important}html body #menu:has(#feat:not([hidden])) details summary{min-height:0!important;padding-top:6px!important;padding-bottom:4px!important;font-size:13px!important;margin-top:2px!important}</style>
+<style>html body #hud #map{width:100px!important;height:100px!important;border:2px solid #7fe3ff!important;box-shadow:0 0 0 3px rgba(8,26,43,.85),0 0 14px rgba(76,195,240,.55),0 4px 12px rgba(0,0,0,.4)}</style>
+<style>html body:not(.flip):not(.ckpt) #hud #thr,html body:not(.flip):not(.ckpt) #hud #brake{left:auto!important;right:10px!important}</style>
+<style>html body:not(.ckpt) #hud #radar,html body:not(.ckpt) #hud #full{width:38px!important;min-width:0!important}
+html body.flip:not(.ckpt) #hud #radar{left:auto!important;right:46px!important}html body.flip:not(.ckpt) #hud #full{left:auto!important;right:5px!important}
+html body:not(.flip):not(.ckpt) #hud #radar{right:auto!important;left:5px!important}html body:not(.flip):not(.ckpt) #hud #full{right:auto!important;left:46px!important}</style>
 </body>
 </html>
