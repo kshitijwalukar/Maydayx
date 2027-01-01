@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>if(!/(^|\.)maydayx\.pages\.dev$/.test(location.hostname)){window.stop();location.replace("https://maydayx.pages.dev/");}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>MAYDAY X</title>
 <link rel="icon" type="image/png" href="favicon.png?v=11">
@@ -731,8 +731,8 @@ const store = {
 // ---------- leaderboard: Cloudflare, same address under /api (Supabase is only kept as a backup) ----------
 // Both values are public by design: the database only accepts the game's own functions.
 const API = {url:'', key:''}; // Cloudflare D1 via same-site /api
-const HOME = 'https://playfinalapproach.pages.dev';
-const CF_DAY = 1, cfTest = /\.playfinalapproach\.pages\.dev$/.test(location.hostname); // private previews use the new one for every day
+const HOME = 'https://maydayx.pages.dev';
+const CF_DAY = 1, cfTest = /\.maydayx\.pages\.dev$/.test(location.hostname); // private previews use the new one for every day
 const cf = day => cfTest || day >= CF_DAY;
 const apiUrl = fn => '/api/' + fn;
 const apiHead = () => ({'Content-Type':'application/json'});
@@ -3202,10 +3202,10 @@ for(const [id,d] of [['prev',-1],['next',1]]) $(id).addEventListener('click',()=
 // Flown in the normal flight mode: same stick, throttle, brake, views, HUD, voices and result card as landing.
 const TO={};
 const TOS=[ // id,title,brief,len,vr,accel,obstacle distance,obstacle height,cross,fail speed,weather
- ['t1','Short Runway','A short strip has towers past the end. Lift off early and climb.',750,62,7,1150,75,0,0,'clear'],
- ['t2','Engine Failure','One engine quits during the roll. Hold the centreline and still lift off.',1300,65,7,1800,60,0,45,'clear'],
- ['t3','Storm Crosswind','A strong gusting wind shoves you sideways. Keep straight.',1100,66,6.5,1500,55,5,0,'storm'],
- ['t4','Mountain Ridge','The air is thin and a high ridge is ahead. Climb steadily.',1500,72,5.2,2400,170,2,0,'fog']];
+ ['t1','Short Runway','A short strip has towers past the end. Lift off early and climb.',600,62,7,1100,85,0,0,'clear'],
+ ['t2','Engine Failure','One engine quits during the roll. Hold the centreline and still lift off.',800,65,7,1600,70,0,45,'clear'],
+ ['t3','Storm Crosswind','A strong gusting wind shoves you sideways. Keep straight.',900,66,6.5,1100,65,5,0,'storm'],
+ ['t4','Mountain Ridge','The air is thin and a high ridge is ahead. Climb steadily.',1300,72,5.2,1750,195,2,0,'fog']];
 function toReset(F){ Object.assign(S,{x:0,y:0,z:-20,V:0,T:0,Ta:0,gam:0,th:0,phi:0,psi:0,vy:0,alpha:0,ground:true}); Object.assign(TO,{air:false,off:0,lift:0,liftV:0,fail:false}); tape.begin(); }
 function toStep(dt){
   const F=S.F,[,,,len,vr,acc,wd,wh,cross,fail]=F.to;

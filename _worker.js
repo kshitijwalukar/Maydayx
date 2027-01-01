@@ -94,10 +94,28 @@ async function handleApi(request,env){
   }catch(e){return json({error:String(e&&e.message||e)},500)}
 }
 
+
+// ---- download guard ----
+const PUBLIC=/^\/(s\.png|favicon\.png|manifest\.webmanifest|assets\/(icon-192|icon-512|logo)\.png)$/; // link previews and install icons
+const PREVIEW=/facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|Discordbot|LinkedInBot|Slackbot|Googlebot|bingbot/i;
+async function serveFile(request,env){
+  const url=new URL(request.url), path=url.pathname, h=request.headers;
+  if(PUBLIC.test(path))return env.ASSETS.fetch(request);
+  const page=path==='/'||path.endsWith('.html')||!path.split('/').pop().includes('.');
+  // real browsers send these headers; plain curl, wget and most downloader apps don't
+  if(page?h.get('Sec-Fetch-Mode')==='navigate':h.get('Sec-Fetch-Site')==='same-origin')return env.ASSETS.fetch(request);
+  if(path==='/'&&PREVIEW.test(h.get('User-Agent')||'')){ // title and share image only, never the game
+    const html=await (await env.ASSETS.fetch(new Request(url.origin+'/'))).text();
+    const tags=(html.match(/<title>[^<]*<\/title>|<meta [^>]*(property="og:|name="twitter:|name="description")[^>]*>/g)||[]).join('');
+    return new Response('<!doctype html><meta charset="utf-8">'+tags,{headers:{'Content-Type':'text/html;charset=utf-8'}});
+  }
+  return new Response('Play MAYDAY X in your browser.',{status:403,headers:{'Cache-Control':'no-store'}});
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) return handleApi(request, env);
-    return env.ASSETS.fetch(request);
+    return serveFile(request, env);
   }
 };
