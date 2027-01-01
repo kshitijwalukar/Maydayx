@@ -323,6 +323,9 @@ body *{touch-action:none}
 #res .card,#board .card{background:linear-gradient(#26384acc,#131f2bf0)!important;border:1px solid #ffffff38!important;border-radius:22px!important;box-shadow:0 18px 50px #0008}
 #res #again,#board #bAgain{background:linear-gradient(135deg,#14307a,#1e55d8)!important;border:1px solid #4aa8ff!important;color:#fff;box-shadow:0 0 18px #2a7bff66}
 #rLive,#rCh,#bNums>div{background:#ffffff12;border:1px solid #ffffff2e;border-radius:12px}
+#mBoard{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:0 10px!important;font-size:13px!important;letter-spacing:0!important}
+#fly{flex:1 1 auto!important;min-width:0!important;padding:0 6px!important;font-size:14px!important;letter-spacing:0!important;white-space:nowrap}
+#bTabs button{flex:1 1 0!important;min-width:0!important;padding-left:2px!important;padding-right:2px!important;font-size:13px!important;white-space:nowrap}
 #bTabs button.on{background:linear-gradient(#12b8ee,#0a86c4)!important;box-shadow:0 0 16px #12b8ee88;color:#fff}
 #board .pod{background:#ffffff1a;border:1px solid #ffffff44;border-radius:14px}#board .pod.p1{background:#5a421599;border:2px solid #ffb52e;box-shadow:0 0 22px #ffb52e77}#board .pod.p3{background:#5a3a2588}
 #board .lb li:nth-child(even){background:#ffffff0d}#board .row{display:flex;gap:12px}#board .row button{flex:1}</style><style>
@@ -394,7 +397,7 @@ details ol{margin:6px 0 0;padding-left:20px}
 <div class="dock"><div id="tabs" role="tablist"><button type="button">Real accidents</button><button type="button">Special landings</button><button type="button">Giant aircraft</button><button type="button">Take off</button></div>
 <div class="nav"><button type="button" id="prev" aria-label="Previous mission">‹</button><select id="pick" aria-label="Choose a mission"></select><button type="button" id="next" aria-label="Next mission">›</button></div>
 <div class="info"><h1 id="mApt"></h1><div id="mSub"></div><p id="mGoal"></p><div id="mBest"></div></div>
-<div class="go"><button id="fly">Hear the story</button><button id="mBoard" type="button" class="ghost" hidden>Ranks</button></div>
+<div class="go"><button id="fly">Hear the story</button><button id="mBoard" type="button" class="ghost" hidden>Leaderboard</button></div>
 <details>
       <summary>Controls &amp; help</summary><div id="sides" role="group" aria-label="Joystick side"><button id="sideL" type="button"><i></i>Joystick left</button><button id="sideR" type="button">Joystick right<i></i></button></div>
     
@@ -591,6 +594,7 @@ input{font:16px Barlow,system-ui,sans-serif;color:var(--ink);background:rgba(0,0
   </div>
 </section>
 
+<style>html body #fly#fly#fly{flex:1 1 0!important;min-width:0!important;padding:0 4px!important;font-size:13px!important;letter-spacing:0!important;white-space:nowrap!important}html body #mBoard#mBoard#mBoard{flex:0 0 auto!important;width:auto!important;font-size:13px!important;padding:0 10px!important}</style>
 <script src="vendor/three.min.js"></script><script>if(!window.THREE)document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');window.addEventListener('error',function(e){var b=document.querySelector('#boot .bSub');if(b)b.textContent='Error: '+(e.message||'script failed')+' — tap to retry';});setTimeout(function(){var b=document.getElementById('boot');if(b){var p=b.querySelector('.bSub');if(p&&!p.textContent.startsWith('Error'))p.textContent='Taking long — tap to retry';b.onclick=function(){location.reload()};}},12000);</script>
 <script>
 {
@@ -1656,10 +1660,10 @@ function buildWreck(){
   wreck.set = set; wreck.mats = mats;
 }
 // fire, smoke and sparks, all in world space
-const flames = Array.from({length:72}, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex, transparent:true, depthWrite:false, opacity:0, rotation:i * 1.7})); s.visible = false; s.userData = {a:9, v:new THREE.Vector3()}; scene.add(s); return s; });
+const flames = Array.from({length:170}, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex, transparent:true, depthWrite:false, opacity:0, rotation:i * 1.7})); s.visible = false; s.userData = {a:9, v:new THREE.Vector3()}; scene.add(s); return s; });
 let flameAt = 0;
 function puff(p, kind, size, v, wait){ // kind 0 flame, 1 smoke, 2 fireball
-  const s = flames[flameAt++ % flames.length], u = s.userData; u.kind = kind; u.size = size; u.life = kind === 3 ? 1.3 + Math.random() * .5 : kind === 1 ? 1.9 + Math.random() * .7 : kind ? 1.1 + Math.random() * .4 : .45 + Math.random() * .25; u.a = -(wait || 0) / u.life; u.tone = Math.random() * .7;
+  const s = flames[flameAt++ % flames.length], u = s.userData; u.kind = kind; u.size = size; u.life = kind === 3 ? 1.3 + Math.random() * .5 : kind === 1 ? 3.6 + Math.random() * 1.6 : kind ? 1.1 + Math.random() * .4 : .45 + Math.random() * .25; u.a = -(wait || 0) / u.life; u.tone = Math.random() * .7;
   s.position.copy(p); u.v.set((v ? v.x : 0) + (Math.random() - .5) * 3, (v ? v.y : 0) + (kind === 1 ? 5 : 4) + Math.random() * 2, (v ? v.z : 0) + (Math.random() - .5) * 3); s.renderOrder = kind === 1 ? 3 : 4; s.visible = true; s.material.opacity = 0;
 }
 const sparkGeo = new THREE.BufferGeometry(), sparkP = new Float32Array(70 * 6), sparkS = Array.from({length:70}, () => ({a:9, p:new THREE.Vector3(), v:new THREE.Vector3()})); sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkP, 3));
@@ -1731,7 +1735,7 @@ function overEdge(dt){ // true while the plane is still whole
   chips(14, 13); return false;
 }
 function chips(n, kick){ const s = wreck.set, h = wreck.hull; for (let i = 0, k = 0; i < 14 && k < n; i++){ const b = s['chip' + i]; if (b.free) continue; k++; b.o.visible = true; b.c.set((Math.random() - .5) * 8, -1.5, (Math.random() - .5) * 14); letGo(b, kick); } }
-function clearWreck(){ clearTimeout(wreck.timer); wreck.timer = 0; if (!wreck.on) return; wreck.on = false; wreck.group.visible = sparks.visible = false; for (const f of flames){ f.visible = false; f.userData.a = 9; } for (const q of sparkS) q.a = 9; }
+function clearWreck(){ clearTimeout(wreck.timer); wreck.timer = 0; if (!wreck.on) return; clearFx(); wreck.on = false; wreck.group.visible = sparks.visible = false; for (const f of flames){ f.visible = false; f.userData.a = 9; } for (const q of sparkS) q.a = 9; }
 function tickWreck(dt){
   if (!wreck.on || !(dt > 0)) return; const s = wreck.set, h = wreck.hull; wreck.t += dt;
   while (wreck.plan.length && wreck.t >= wreck.plan[0][0]){ const [, l, k] = wreck.plan.shift(); for (const n of l.split(' ')) letGo(s[n], k); }
@@ -1755,13 +1759,31 @@ function tickWreck(dt){
   for (const f of flames){
     const u = f.userData; if (!f.visible) continue; u.a += dt / u.life; if (u.a >= 1){ f.visible = false; continue; } if (u.a < 0) continue; const n = u.a;
     f.position.addScaledVector(u.v, dt); u.v.multiplyScalar(1 - 1.4 * dt); f.material.rotation += dt * .5;
-    f.scale.setScalar(u.size * (u.kind === 1 ? .8 + n * 2.1 : u.kind ? .7 + 1.6 * Math.sqrt(n) : .9 + .7 * Math.sin(n * 3)));
+    f.scale.setScalar(u.size * (u.kind === 1 ? .8 + n * 3.4 : u.kind ? .7 + 1.6 * Math.sqrt(n) : .9 + .7 * Math.sin(n * 3)));
     if (u.kind === 3){ u.v.y -= 9 * dt; f.material.color.setScalar(.8); f.material.opacity = Math.min(1, n * 9) * (1 - n) * .8; }
-    else if (u.kind === 1){ f.material.color.setScalar(.012 + .035 * n); f.material.opacity = Math.min(1, n * 6) * Math.pow(1 - n, .9) * .85; }
+    else if (u.kind === 1){ u.v.y += 5.5 * dt; u.v.x += 1.6 * dt; f.material.color.setScalar(.01 + .09 * n); f.material.opacity = Math.min(1, n * 6) * Math.pow(1 - n, .9) * .85; }
     else { const e = Math.min(2.99, u.tone + n * (u.kind ? 3.2 : 2.6)), j = Math.floor(e), w = e - j, a = FLAME[j], b = FLAME[Math.min(3, j + 1)]; flame.setRGB(a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w); f.material.color.copy(flame).convertSRGBToLinear(); f.material.opacity = Math.min(u.kind ? .85 : 1, n * 14, 1.5 * (1 - n)); }
   }
+  crashFx(dt, h);
   sparkS.forEach((q, i) => { q.a += dt; if (q.a < .55){ q.v.y -= 12 * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < .05 && !S.F.a.mtn && !S.F.a.ship) q.p.y = .05; q.p.toArray(sparkP, i * 6); wn.copy(q.p).addScaledVector(q.v, -.035).toArray(sparkP, i * 6 + 3); } else sparkP.fill(-999, i * 6, i * 6 + 6); }); sparkGeo.attributes.position.needsUpdate = true;
 }
+// fire light, blast flash, screen shake, scorch marks and flying embers
+const blaze = new THREE.PointLight(0xff7a1e, 0, 140, 2); scene.add(blaze);
+const flashEl = document.createElement('div'); flashEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(circle at 50% 60%,#fff6d0,#ff8a1f 45%,transparent 80%)'; document.body.appendChild(flashEl);
+const scorchTex = canvasTex(64, 64, g => { const q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(8,6,4,.92)'); q.addColorStop(.6, 'rgba(20,14,8,.7)'); q.addColorStop(1, 'rgba(20,14,8,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
+const scorch = Array.from({length:24}, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map:scorchTex, transparent:true, depthWrite:false})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });
+let scorchAt = 0, ember = 0;
+function crashFx(dt, h){
+  const t = wreck.t, hard = wreck.kind >= 2, ground = groundAt(h.p.x, h.p.z, h.p.y), land = !h.wet && !S.F.a.ship;
+  const burning = wreck.fires.some(f => t >= f.at) && !h.wet;
+  blaze.position.set(h.p.x, h.p.y + 5, h.p.z); blaze.intensity = burning ? 3.2 + Math.sin(t * 31) * .8 + Math.sin(t * 13) * .6 + (hard ? Math.max(0, 6 - t * 9) : 0) : 0;
+  flashEl.style.opacity = hard && !h.wet ? Math.max(0, .85 - t * 2.4) : 0;
+  const k = Math.max(0, (hard ? 14 : 8) * (1 - t / 1.1)); renderer.domElement.style.transform = k ? 'translate(' + (Math.random() - .5) * k + 'px,' + (Math.random() - .5) * k + 'px)' : '';
+  if (land && h.p.y - ground < 4){ const m = scorch[scorchAt % scorch.length]; const last = scorch[(scorchAt + scorch.length - 1) % scorch.length];
+    if (!last.visible || Math.hypot(last.position.x - h.p.x, last.position.z - h.p.z) > 6){ m.position.set(h.p.x, ground + .3 + (scorchAt % 5) * .01, h.p.z); m.scale.set(9 + Math.random() * 7, 13 + Math.random() * 8, 1); m.visible = true; scorchAt++; } }
+  ember -= dt; if (burning && ember <= 0){ ember = .12; sparks.visible = true; spark(wv.set(h.p.x + (Math.random() - .5) * 8, h.p.y + 1, h.p.z + (Math.random() - .5) * 12), wn.set(0, 0, 0), 3); }
+}
+function clearFx(){ blaze.intensity = 0; flashEl.style.opacity = 0; renderer.domElement.style.transform = ''; for (const m of scorch) m.visible = false; }
 const resultNow = () => { if (!wreck.timer) return; clearTimeout(wreck.timer); wreck.timer = 0; showResult(); };
 addEventListener('pointerdown', () => { if (wreck.timer && wreck.t > .7) resultNow(); }); // tap to skip the crash
 
@@ -1886,6 +1908,7 @@ function step(dt){
 }
 
 function crash(why){
+  if (S.F.kind==='beach' && /side of|Missed/.test(why)) why = S.x < 0 ? 'Went into the sea' : 'Crashed into the beach huts';
   vox.next = 0;
   S.mode = 'end'; S.res = {crash:true, why, total:0};
   say('Crashed', 'bad', 2); settle();
@@ -2520,13 +2543,24 @@ function fillPick(){ { const cur=activeMission||(S.F&&S.F.mission)||MISSIONS.get
 }
 async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'flight';
   $('bTabs').hidden = false; $('bTabOverall').className = boardTab === 'overall' ? 'on' : 'ghost'; $('bTabFlight').className = boardTab === 'flight' ? 'on' : 'ghost';
-  $('bTabFlight').textContent = 'By mission';
+  $('bTabFlight').textContent = 'All time';
+  for (const [id, key, label] of [['bTabToday','today','Today'],['bTabYest','yesterday','Yesterday']]){
+    let t = $(id); if (!t){ t = document.createElement('button'); t.type = 'button'; t.id = id; t.textContent = label; t.onclick = () => boardMission && showMissionBoard(boardMission, key); $('bTabs').append(t); }
+    t.className = boardTab === key ? 'on' : 'ghost'; }
+  $('bTabs').prepend($('bTabFlight')); $('bTabs').append($('bTabOverall'));
   const clean = x => x.label.replace(/^\d+\.\s*/, '');
   let pk = $('bPick'); if (!pk){ pk = document.createElement('select'); pk.id = 'bPick'; pk.setAttribute('aria-label','Choose mission'); pk.style.cssText = 'width:100%;min-height:46px;margin:8px 0;padding:0 12px;border-radius:10px;font:600 16px Barlow,sans-serif;background:#123e66;color:#fff;border:2px solid #5fd0ff'; $('bTabs').after(pk); pk.onchange = () => showMissionBoard(MISSIONS.get(pk.value), 'flight'); }
   pk.innerHTML = [...MISSIONS.values()].filter(x => !x.soon).map(x => '<option value="' + x.id + '">' + esc(clean(x)) + '</option>').join(''); pk.value = m.id; pk.hidden = boardTab === 'overall';
   $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bList').textContent = 'Loading…';
   const nm = store.get('pilot-name') || 'You';
-  if (boardTab === 'overall'){ // highest from all flights, added up
+  if (boardTab === 'today' || boardTab === 'yesterday'){
+    const when = boardTab; $('bDay').textContent = when === 'today' ? 'Today' : 'Yesterday'; $('bTitle').textContent = m.menu.title + ' leaderboard'; $('bNums').innerHTML = '';
+    let d = null; try { d = await online.rpc('mx_mission_board', {p_player:online.me(), p_mission:m.id, p_when:when}); } catch(e){}
+    if (boardTab !== when || boardMission !== m) return;
+    if (d && d.stats) statCells(d.stats);
+    $('bList').innerHTML = !d || !Array.isArray(d.top) ? '<li>Could not load. Check your internet and try again.</li>' : d.top.length ? boardHTML(d.top, d.me) : '<li>' + (d.me ? 'Your best: ' + d.me.score + '. Save a pilot name to appear here.' : 'No scores ' + (when === 'today' ? 'yet today' : 'yesterday') + '.') + '</li>';
+    if (d && d.me && !store.get('pilot-name')){ $('bList').before($('pilot')); $('pilot').hidden = false; }
+  } else if (boardTab === 'overall'){ // highest from all flights, added up
     $('bDay').textContent = 'All flights'; $('bTitle').textContent = 'Overall leaderboard';
     const bests = [...MISSIONS.values()].map(x => missionBest(x)).filter(v => v != null), myTotal = bests.reduce((a,v) => a+v, 0);
     $('bNums').innerHTML = '<div>Your total<b>' + myTotal + '</b></div><div>Flights<b>' + bests.length + ' / ' + MISSIONS.size + '</b></div><div>Best flight<b>' + (bests.length ? Math.max(...bests) : '—') + '</b></div>';
@@ -3349,6 +3383,82 @@ const bw0=buildWorld; buildWorld=function(F){ harden(F); bw0(F); if(F.deco)F.dec
 const special=(id,n,over)=>{ const f=()=>{ const F=flight(n); Object.assign(F,{tod:'morning',wx:'clear',ws:3,gust:0,box:false,river:false,dead:false,oei:0,fx:''},over.f); F.a={...F.a,len:over.len,ship:false,mtn:null,sea:null,town:null}; F.sx=(F.off<.5?-1:1)*60; F.ch={id,name:over.name,goal:over.goal,ok:over.ok}; return F; }; f.key=id; return f; };
 add3('Special landings','Hospital Landing','AIIMS New Delhi','Your crush has collapsed and needs urgent care. Roads are jammed, so you fly her to the AIIMS terrace.','Land gently on the hospital terrace.','xamb',special('hospital',901,{len:900,name:'Save her',goal:'Softer than 300 fpm',ok:R=>R.td.fpm<300,f:{roof:true,noPapi:true,stop:650,deco:hospitalDeco,scene:'h'}}));
 add3('Special landings','Republic Day VIP Drop','Kartavya Path · 26 January 2027','Roadblocks have stopped the Neta from reaching the flag hoisting. Fly over India Gate and land on Kartavya Path.','Stop near the saluting base within 100 seconds. Stay clear of poles and barricades.','xind',special('republic',902,{len:1500,name:'On time',goal:'Stop within 60 m of the line, in 100 seconds',ok:R=>Math.abs(R.err)<=60,f:{stop:1000,deco:delhiDeco,scene:'r'}}));
+// ---------- highway landing and 60 second landing ----------
+function vehicle(w,kind,col){ const g=new THREE.Group(), K=mxKit(), truck=kind==='truck', bus=kind==='bus', len=truck?11:bus?10:4.4, wd=truck||bus?2.6:2;
+  if(truck){ K.box('#e6e2d8',wd,2.6,7.6,0,2.4,1.6); K.box(col,wd,2.2,2.6,0,1.9,-3.9); K.box('#1d2a36',wd+.05,.8,1.2,0,2.5,-4.65); }
+  else if(bus){ K.box(col,wd,2.5,len,0,2,0); K.box('#1d2a36',wd+.05,.8,len-1,0,2.5,0); }
+  else { K.box(col,wd,.7,len,0,.9,0); K.box('#1d2a36',wd-.2,.65,2.3,0,1.55,.2); K.box(col,wd-.15,.08,1.9,0,1.92,.2); }
+  for(const x of[-wd/2,wd/2])for(const z of[-len*.36,len*.36])K.cyl('#111316',.45,.45,.35,x,.5,z,'rubber',0,0,1.57);
+  for(const x of[-.7,.7]) K.box('#ff3b30',.35,.2,.08,x,1,len/2+.05,'glow');
+  K.build(g); g.scale.setScalar(1.35); w.add(g); return g; }
+function roadSlab(w,col,wd,len,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(wd,.04,len),new THREE.MeshStandardMaterial({color:C(col),roughness:1})); m.position.set(x,y,z); m.receiveShadow=true; w.add(m); }
+function bareGround(w){ w.traverse(o=>{ if(o.isPoints||(o.material&&(o.material.polygonOffset||(o.material.transparent&&o.material.map&&o.geometry.type==='PlaneGeometry')))) o.visible=false; }); }
+function board(w,x,y,z,bw,bh,bg,text){ const c=document.createElement('canvas'); c.width=512; c.height=96; const g=c.getContext('2d'); g.fillStyle=bg; g.fillRect(0,0,512,96); g.strokeStyle='#fff'; g.lineWidth=5; g.strokeRect(6,6,500,84); g.fillStyle='#fff'; g.font='700 44px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,256,50,480);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide})); m.position.set(x,y,z); w.add(m); }
+function beachDeco(w){ const F=S.F, L=1700; F.a.c='BEACH'; F.a.rw=''; bareGround(w); const K=mxKit(), cols=['#e63946','#1f77c9','#ffb703','#2a9d8f'];
+  roadSlab(w,'#dcc48e',80,L+900,10,.16,-L/2+200);        // sand
+  roadSlab(w,'#b79a66',6,L+900,-27,.18,-L/2+200);        // wet sand
+  roadSlab(w,'#1583a8',900,L+1500,-480,.15,-L/2+200);     // sea
+  for(let z=400;z>-L-300;z-=17){ K.box('#ffffff',1.6,.01,11,-31-Math.sin(z*.07)*2,.22,z); K.box('#dff4fa',.8,.01,9,-40-Math.sin(z*.05)*4,.22,z-6); }
+  for(let z=250;z>-L;z-=31){ const x=34+(z*7%9); K.cyl('#8a6a45',.3,.5,9,x,4.5,z,'rubber'); for(let i=0;i<6;i++){const a=i*1.047; K.ball('#2f7d3a',2.6,.25,.7,x+Math.cos(a)*2,9.2,z+Math.sin(a)*2,'rubber');} }
+  for(let z=100,i=0;z>-L;z-=47,i++){ const x=27+i%3*2; K.cyl('#dddddd',.08,.08,2.4,x,1.2,z,'metal'); K.ball(cols[i%4],1.8,.5,1.8,x,2.5,z); K.box(cols[(i+1)%4],1,.15,2.2,x+2,.35,z); }
+  for(let z=-80;z>-L;z-=260){ K.box(cols[(z/-80|0)%4],7,3.5,8,48,1.9,z); K.box('#7a4a2b',8.5,.5,9.5,48,3.9,z); }
+  for(let z=0;z>-L;z-=40) for(const x of[-23.5,23.5]){ K.cyl('#ffffff',.08,.08,1.4,x,.7,z); K.box('#ff3b30',.9,.5,.06,x+.45,1.3,z); } // landing flags
+  for(let x=-21;x<=21;x+=5) K.ball('#6f6a63',3,2.2,2.6,x,1,-L-6,'rubber'); // rocks at the end
+  K.build(w); }
+function highwayDeco(w){ const F=S.F, L=1800; F.a.c='HIGHWAY'; F.a.rw=''; const K=mxKit(), cols=['#c8102e','#1f5fbf','#f5c400','#f4f6f8','#2f8f5b','#30343a'];
+  roadSlab(w,'#55585e',44,L+700,0,.16,-L/2+200);
+  for(let z=380;z>-L;z-=20)for(const x of[-5.5,5.5])K.box('#ffffff',.6,.01,9,x,.2,z);
+  for(const x of[-21.5,21.5])K.box('#f5c400',.7,.01,L+700,x,.2,-L/2+200);
+  for(const x of[-23.5,23.5])K.box('#aab4bb',.4,.9,L+500,x,.5,-L/2+150,'metal');
+  roadSlab(w,'#4a4d52',20,L+700,-40,.15,-L/2+200); // the other carriageway
+  // sign bridge before the touchdown end
+ 
+  for(const x of[-25,25])K.cyl('#6b747c',.4,.4,9,x,4.5,140,'metal'); K.box('#6b747c',50,.5,.5,0,9,140,'metal'); 
+  // road end barrier
+  for(let x=-21;x<=21;x+=6)K.box(x%12?'#ffffff':'#ff3b30',5.6,1.6,1,x,.8,-L-4);
+  K.build(w);
+  // strip the runway paint and lights so only a road is left
+  bareGround(w);
+  const R=mxKit();
+  for(const x of[-29,-51]) R.box('#f5c400',.6,.01,L+700,x+(x<-40?1:-1),.2,-L/2+200);
+  for(let z=380;z>-L;z-=20) R.box('#ffffff',.5,.01,8,-40,.2,z);
+  for(let z=380;z>-L;z-=6){ R.box('#c9ced3',.15,.9,.15,-26,.5,z,'metal'); if(z%12===0)R.ball('#2f6b34',1,.9,2,-27.5,.7,z,'rubber'); }
+  R.box('#c9ced3',.2,.35,L+500,-26,.85,-L/2+150,'metal');
+  for(let z=200;z>-L;z-=90){ R.cyl('#6b747c',.18,.28,11,27,5.5,z,'metal'); R.box('#6b747c',3,.2,.2,25.6,11,z,'metal'); R.ball('#ffe6a0',.5,.25,.5,24.2,10.8,z,'glow'); }
+  for(let z=300;z>-L;z-=33) for(const x of[34,-62]){ R.cyl('#5b3d28',.4,.6,4,x-(z%7),2,z,'rubber'); R.ball('#356e33',3,3,3,x-(z%7),5.5,z,'rubber'); }
+  R.build(w);
+  board(w,0,9,140.4,14,2.6,'#1c7a45','NH 48  ·  DELHI 120 km');
+  for(const [z,t] of [[-300,'EXIT 14  ·  1 km'],[-900,'TOLL PLAZA 2 km'],[-1500,'SLOW DOWN']]) { board(w,30,5,z,9,2.6,'#1c7a45',t); }
+  F.traffic=[]; const add=(kind,x,z,v,o)=>{ const g=vehicle(w,kind,cols[F.traffic.length%cols.length]); F.traffic.push({g,x,z,v,x0:x,len:kind==='car'?2.5:5.5,...o}); };
+  for(let i=0;i<14;i++) add(i%4===3?'truck':'car',i%2?17:-17,250-i*95,14+i%3);   // outer lanes keep driving
+  for(let i=0;i<10;i++) add(i%3===2?'bus':'car',i%2?-36:-44,150-i*140,-20);      // oncoming traffic
+  for(let i=0;i<5;i++) add(i===2?'bus':'car',(i%3-1)*3,-180-i*190,12,{pull:i%2?1:-1}); // in your way: they swerve aside
+  add('truck',-10.5,-470,0); add('truck',10.5,-680,0); // broken down, they do not move
+  F.traffic.forEach(c=>c.g.position.set(c.x,0,c.z)); }
+let mxHit=null, mxSec=0;
+const clockEl=document.createElement('div'); clockEl.hidden=true;
+clockEl.style.cssText='position:fixed;left:50%;top:43%;transform:translateX(-50%);z-index:5;pointer-events:none;font:700 38px "Barlow Condensed",sans-serif;color:#fff;background:#0b1620cc;border:2px solid #5fd0ff;border-radius:12px;padding:2px 18px';
+document.body.appendChild(clockEl);
+setInterval(()=>{ const F=S.F, on=S.mode==='fly'&&F&&F.kind; clockEl.hidden=!(on&&F.kind==='sixty'&&!$('hud').hidden);
+  if(!F||!F.kind) return;
+  if(F.kind==='highway'&&F.traffic){ const t=S.mode==='menu'?0:S.t;
+    if(S.mode==='fly'){ if(t<mxSec) F.traffic.forEach(c=>c.x=c.x0);
+      for(const c of F.traffic){ const z=c.z-c.v*t;
+        if(c.pull&&S.y<60&&S.z-z<230&&S.z>z) c.x+=(c.pull*13-c.x)*.06;
+        c.g.position.set(c.x,0,z);
+        if(S.y<3.5&&Math.abs(S.x-c.x)<3.2&&Math.abs(S.z-z)<14+c.len) return crash('Hit a vehicle on the highway'); }
+      if(S.y<11&&Math.abs(S.z-140)<5) return crash('Hit the highway sign bridge');
+      if(mxHit!==tape.log){ mxHit=tape.log; radio('captain','Both engines are gone. We are putting her down on the highway.'); }
+      mxSec=t; } }
+  if(F.kind==='sixty'&&on){ const left=Math.max(0,60-S.t), n=Math.ceil(left);
+    clockEl.textContent='⏱ '+left.toFixed(1); clockEl.style.color=clockEl.style.borderColor=left<10?'#ff5a4f':left<20?'#ffc440':'#fff';
+    if(mxHit!==tape.log){ mxHit=tape.log; mxSec=0; radio('atc','You have sixty seconds to land. The clock is running.'); }
+    if(left<=0) return crash('Time is up: 60 seconds are over');
+    if(n<=10&&n!==mxSec){ mxSec=n; say(n+'','bad',.8); } } },33);
+add3('Special landings','Highway Landing','National highway, no airport in reach','Your aircraft has lost engine power. The nearest airport is too far away. Below you is a busy highway full of cars and trucks. You have just one chance to bring your aircraft down safely and stop before the road ends.','Glide in over the sign bridge, dodge the broken down trucks and stop before the road ends.','',special('highway',903,{len:1800,name:'One chance',goal:'Stop within 100 m of the line, clear of all traffic',ok:R=>Math.abs(R.err)<=100,f:{stop:1400,dead:true,noPapi:true,deco:highwayDeco,kind:'highway',hard:true,ws:5,gust:2}}));
+add3('Special landings','Beach Landing','Open coastline, sea on your left','Bad weather has closed every airport. The only long, flat ground in sight is a beach. Bring her down on the sand, keep out of the sea and stop before the rocks.','Land on the sand between the flags and stop near the line.','',special('beach',905,{len:1700,name:'Sand landing',goal:'Stop within 100 m of the line, softer than 350 fpm',ok:R=>Math.abs(R.err)<=100&&R.td.fpm<350,f:{stop:1350,weak:.85,noPapi:true,deco:beachDeco,kind:'beach',hard:true,ws:8,gust:3}}));
+add3('Special landings','60 Second Landing','Race against the clock','The runway is right ahead, but you have only 60 seconds to land safely. No time to waste. No room for mistakes.','Land and come to a full stop before the clock reaches zero.','',special('sixty',904,{len:1500,name:'Beat the clock',goal:'Stop in 60 seconds, touching down softer than 350 fpm',ok:R=>R.td.fpm<350,f:{stop:1350,from:2000,kind:'sixty'}}));
 let lastTick=0;
 setInterval(()=>{ const F=S.F; if(S.mode!=='fly'||!F||F.scene!=='r')return; const ax=Math.abs(S.x);
   if(Math.abs(S.z-260)<7&&S.y<27&&ax<19) return crash('Hit the India Gate tower');

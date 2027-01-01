@@ -69,8 +69,8 @@ $('login').onsubmit=async e=>{ e.preventDefault(); $('msg').textContent='Loading
       v.onchange=()=>{ if(v.checked){l.checked=false;h.value='';} refresh(); }; l.onchange=()=>{ if(l.checked)v.checked=false; refresh(); }; h.oninput=refresh; boxes.push(b); }
     const f=(await api2({})).featured||{};
     $('fm').replaceChildren(...mx().map(([id,name])=>new Option(name,id))); if(f.mission)$('fm').value=f.mission;
-    $('fs').checked=!!f.show; $('fl').checked=!!f.live; const d=f.mission?f:{unlock:'UNLOCK TODAY AT 7 PM',title:'Hospital Landing',desc:'Emergency rooftop heli-pad & runway landing mission • Bonus +50% XP',badges:'+50% XP BONUS, SPECIAL EVENT, REWARD: 500 PTS'}; if(!f.mission)$('fm').value='hospital';
-    $('fu').value=d.unlock||''; $('ft').value=d.title||''; $('fd').value=d.desc||''; $('fb').value=d.badges||''; $('fc').hidden=false;
+    $('fs').checked=!!f.show; $('fl').checked=!!f.live; const dv=f.mission?f:{unlock:'UNLOCK TODAY AT 7 PM',title:'Hospital Landing',desc:'Emergency rooftop heli-pad & runway landing mission • Bonus +50% XP',badges:'+50% XP BONUS, SPECIAL EVENT, REWARD: 500 PTS'}; if(!f.mission)$('fm').value='hospital';
+    $('fu').value=dv.unlock||''; $('ft').value=dv.title||''; $('fd').value=dv.desc||''; $('fb').value=dv.badges||''; $('fc').hidden=false;
     $('msg').textContent=''; $('login').hidden=true; $('bar').hidden=false; refresh();
     loadStats().catch(e=>$('msg').textContent='Analytics not loaded: '+e.message);
   }catch(e){ $('msg').textContent=e.message; } };
