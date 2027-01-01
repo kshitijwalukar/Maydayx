@@ -50,6 +50,16 @@ async function handleApi(request,env){
   if(!db)return json({error:'D1 binding DB missing'},500);
   try{
     await db.prepare(`CREATE TABLE IF NOT EXISTS mx_state(mission TEXT PRIMARY KEY,visible INTEGER,locked INTEGER,hint TEXT)`).run();
+    await db.prepare(`CREATE TABLE IF NOT EXISTS mx_featured(id INTEGER PRIMARY KEY,data TEXT)`).run();
+    let feat={}; try{feat=JSON.parse((await db.prepare(`SELECT data FROM mx_featured WHERE id=1`).first())?.data||'{}')}catch(e){}
+    const featOn=feat.show&&feat.mission;
+    if(fn==='mx_admin_featured'){
+      if(!await isAdmin(b.key))return json({error:'Wrong password'},403);
+      if(b.save){ const t=(v,n)=>String(v||'').trim().slice(0,n);
+        feat={mission:t(b.save.mission,40),show:!!b.save.show,live:!!b.save.live,unlock:t(b.save.unlock,60),desc:t(b.save.desc,140),badges:t(b.save.badges,80)};
+        await db.prepare(`INSERT OR REPLACE INTO mx_featured VALUES(1,?1)`).bind(JSON.stringify(feat)).run(); }
+      return json({featured:feat});
+    }
     if(fn==='mx_hidden'||fn==='mx_admin_set'){
       if(fn==='mx_admin_set'){
         if(!await isAdmin(b.key))return json({error:'Wrong password'},403);
@@ -57,9 +67,13 @@ async function handleApi(request,env){
       }
       const hidden=[],locked={};
       for(const r of (await db.prepare(`SELECT * FROM mx_state`).all()).results){ if(r.locked)locked[r.mission]=r.hint; else if(!r.visible)hidden.push(r.mission); }
-      return json({hidden,locked});
+      if(fn==='mx_admin_set'||!featOn)return json({hidden,locked});
+      // the featured game follows its own switch: off = locked for everyone, on = open
+      const i=hidden.indexOf(feat.mission); if(i>=0)hidden.splice(i,1);
+      if(feat.live)delete locked[feat.mission]; else locked[feat.mission]=feat.unlock||'Coming soon';
+      return json({hidden,locked,featured:feat});
     }
-    if(b.p_mission){ const r=await db.prepare(`SELECT visible FROM mx_state WHERE mission=?1`).bind(b.p_mission).first(); if(r&&!r.visible)return json({error:'Mission not available'},403); }
+    if(b.p_mission){ const r=await db.prepare(`SELECT visible FROM mx_state WHERE mission=?1`).bind(b.p_mission).first(); const f=featOn&&b.p_mission===feat.mission; if(f?!feat.live:r&&!r.visible)return json({error:'Mission not available'},403); }
     if(fn==='mx_admin_stats'){
       if(!await isAdmin(b.key))return json({error:'Wrong password'},403);
       await setup(db); return json(await adminStats(db));
