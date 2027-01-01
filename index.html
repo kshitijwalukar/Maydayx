@@ -2507,7 +2507,7 @@ function fillPick(){ { const cur=activeMission||(S.F&&S.F.mission)||MISSIONS.get
   const saved = n => total.me ? total.me.mine[n] : store.get('pts-' + n);
   const t = todayNum(), sel = $('pick'), opts = [];
   for (let n = t; n >= 1 && n > t - 60; n--){ const a = airportOf(n); opts.push('<option value="' + n + '">' + (n === t ? 'Today' : '#' + n) + ' · ' + a.city + (saved(n) != null ? ' · ' + saved(n) : total.me ? ' · not saved yet' : '') + '</option>'); }
-  for (const m of MISSIONS.values()) opts.splice(1, 0, '<option value="' + m.id + '">' + m.label + (missionBest(m) != null ? ' · ' + missionBest(m) : '') + '</option>'); sel.innerHTML = opts.join(''); sel.value = activeMission ? activeMission.id : String(S.day);
+  for (const m of [...MISSIONS.values()].filter(x => !x.soon)) opts.splice(1, 0, '<option value="' + m.id + '">' + m.label + (missionBest(m) != null ? ' · ' + missionBest(m) : '') + '</option>'); sel.innerHTML = opts.join(''); sel.value = activeMission ? activeMission.id : String(S.day);
 }
 async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'flight';
   $('bTabs').hidden = false; $('bTabOverall').className = boardTab === 'overall' ? 'on' : 'ghost'; $('bTabFlight').className = boardTab === 'flight' ? 'on' : 'ghost';
