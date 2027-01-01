@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mission admin</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin</title>
 <style>
 *{box-sizing:border-box}body{font:16px system-ui;margin:0;background:#0b1620;color:#eaf2f8;padding:20px 16px 110px}
 main{max-width:620px;margin:auto}h1{font-size:24px;margin:0 0 4px}p{color:#93a9bb;margin:0 0 16px}
@@ -11,12 +11,14 @@ label input{appearance:none;flex:none;width:46px;height:26px;border-radius:20px;
 label input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
 label input:checked{background:#18b877}label input:checked::after{left:23px}
 #bar{position:fixed;left:0;right:0;bottom:0;background:#132435;border-top:1px solid #27405a;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
-#bar>div{max-width:620px;margin:auto;display:flex;align-items:center;gap:10px}#count{flex:1;color:#93a9bb}[hidden]{display:none!important}
+#bar>div{max-width:620px;margin:auto;display:flex;align-items:center;gap:10px}#count{flex:1;color:#93a9bb}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grid div{background:#0b1620;border-radius:10px;padding:10px;font-size:12px;color:#93a9bb}.grid b{display:block;font-size:20px;color:#eaf2f8}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:8px 6px;border-top:1px solid #223a52;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#93a9bb}
+[hidden]{display:none!important}
 .hint{width:100%;padding:10px;margin-bottom:14px;border-radius:10px;border:1px solid #35526f;background:#0b1620;color:#fff;font:inherit}.hint:disabled{opacity:.35}
 </style>
-<main><h1>Mission admin</h1><p>Switch a mission on to make it live. Missions that are off show as “Coming soon”.</p>
+<main><h1>Admin</h1><p>Analytics are at the top, mission switches below. Switch a mission on to make it live. Missions that are off show as “Coming soon”.</p>
 <form class="card" id="login"><div class="row"><input id="key" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password"><button>Open</button></div></form>
-<p id="msg" role="status"></p><div id="list"></div></main>
+<p id="msg" role="status"></p><div id="stats" hidden></div><div id="list"></div></main>
 <div id="bar" hidden><div><span id="count"></span><button class="ghost" id="cancel">Cancel</button><button id="save">Save</button></div></div>
 <iframe id="game" src="/" hidden></iframe>
 <script>
@@ -26,6 +28,25 @@ const api=async body=>{
   let r; try{ r=await fetch('/api/mx_admin_set',{method:'POST',body:JSON.stringify({key:$('key').value,...body})}); }
   catch(e){ throw Error('Cannot reach the server. Open this page from your deployed site, not as a local file.'); }
   const d=await r.json().catch(()=>({error:'No server here. Deploy with _worker.js.'})); if(!r.ok||d.error)throw Error(d.error||'Request failed'); return d; };
+const N=v=>Number(v||0).toLocaleString('en-IN');
+const el=(tag,text,cls)=>{ const e=document.createElement(tag); if(text!=null)e.textContent=text; if(cls)e.className=cls; return e; };
+function section(title,node){ const c=el('section',null,'card'); c.append(el('h3',title),node); $('stats').append(c); }
+function tiles(s){ const g=el('div',null,'grid'); for(const [v,l] of s){ const d=el('div',l); d.prepend(el('b',typeof v==='number'?N(v):v)); g.append(d); } return g; }
+function table(head,rows){ const w=el('div',null,'scroll'), t=el('table'); [head,...rows].forEach((r,i)=>{ const tr=el('tr'); r.forEach(v=>tr.append(el(i?'td':'th',typeof v==='number'?N(v):v))); t.append(tr); }); w.append(t); return rows.length?w:el('p','No data yet'); }
+const sums=s=>[[s.pilots,'pilots'],[s.tries,'tries'],[s.landed,'landed'],[s.crashed,'crashed'],[s.beaten,'times beaten'],[s.best,'highest score']];
+async function loadStats(){
+  const r=await fetch('/api/mx_admin_stats',{method:'POST',body:JSON.stringify({key:$('key').value})}), d=await r.json();
+  if(!r.ok||d.error)throw Error(d.error||'Request failed');
+  const names=Object.fromEntries(($('game').contentWindow.mxList?.()||[]).map(x=>[x[0],x[1]])), nm=id=>names[id]||id;
+  $('stats').textContent=''; $('stats').hidden=false;
+  const again=el('button','Refresh','ghost'); again.onclick=()=>loadStats().catch(e=>$('msg').textContent=e.message); $('stats').append(again);
+  section('All time',tiles([...sums(d.total),[d.named.n,'named pilots'],[d.named.countries,'countries']]));
+  section('Today',tiles(sums(d.today))); section('Last 7 days',tiles(sums(d.week)));
+  section('By mission',table(['Mission','Pilots','Tries','Landed','Crashed','Beaten','Best','Leader'],d.missions.map(m=>[nm(m.mission),m.pilots,m.tries,m.landed,m.crashed,m.beaten,m.best,m.leader||'–'])));
+  section('Last 14 days',table(['Date','Pilots','Tries','Crashed','Beaten'],d.days.map(x=>[x.day,x.pilots,x.tries,x.crashed,x.beaten])));
+  section('Top 10 scores',table(['Pilot','Mission','Score'],d.top.map(x=>[x.name+' '+(x.country||''),nm(x.mission),x.score])));
+  section('Countries (named pilots)',table(['Country','Pilots'],d.countries.map(x=>[x.country,x.n])));
+}
 const val=b=>JSON.stringify([b.v.checked,b.l.checked,b.h.value]);
 const changed=()=>boxes.filter(b=>val(b)!==b.was);
 function refresh(){ const n=changed().length; $('count').textContent=n?n+' unsaved change'+(n>1?'s':''):'No changes'; $('save').disabled=$('cancel').disabled=busy||!n; boxes.forEach(b=>{b.v.disabled=b.l.disabled=busy;b.h.disabled=busy||!b.l.checked;}); }
@@ -40,6 +61,7 @@ $('login').onsubmit=async e=>{ e.preventDefault(); $('msg').textContent='Loading
       const [v,l,h]=row.querySelectorAll('input'), b={id,v,l,h}; v.checked=!off.includes(id)&&!(id in lk); l.checked=id in lk; h.value=lk[id]||''; b.was=val(b);
       v.onchange=()=>{ if(v.checked){l.checked=false;h.value='';} refresh(); }; l.onchange=()=>{ if(l.checked)v.checked=false; refresh(); }; h.oninput=refresh; boxes.push(b); }
     $('msg').textContent=''; $('login').hidden=true; $('bar').hidden=false; refresh();
+    loadStats().catch(e=>$('msg').textContent='Analytics not loaded: '+e.message);
   }catch(e){ $('msg').textContent=e.message; } };
 $('cancel').onclick=()=>{ boxes.forEach(b=>{[b.v.checked,b.l.checked,b.h.value]=JSON.parse(b.was);}); $('msg').textContent='Changes discarded.'; refresh(); };
 $('save').onclick=async()=>{ busy=true; refresh(); $('msg').textContent='Saving…';

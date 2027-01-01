@@ -533,6 +533,7 @@ input{font:16px Barlow,system-ui,sans-serif;color:var(--ink);background:rgba(0,0
 #board h2,#daily h2{font-size:32px;margin:12px 0 2px}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .nums div{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--dim)}
+.nums.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .nums b{display:block;font:700 24px "Barlow Condensed",sans-serif;color:var(--ink)}
 .lb{list-style:none;margin:0 0 12px;padding:0}
 .lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:9px 6px;border-bottom:1px solid var(--line)}
@@ -2473,7 +2474,7 @@ const pilotSVG = medal => '<svg viewBox="0 0 100 100"><rect width="100" height="
 function boardHTML(rows, me){
   if (!rows.length) return '<li><span></span><span></span><span>No flights yet</span><small></small><b></b></li>';
   const medals = ['#ffc440', '#c0c8ce', '#cd7f32'];
-  const pod = [rows[1], rows[0], rows[2]].filter(Boolean).map(p => '<div class="pod p' + p.rank + '"><div class="av">' + pilotSVG(medals[p.rank - 1]) + '</div><div class="nm">' + esc(p.name) + ' ' + flag(p.country) + '</div><div class="pts">' + p.score + '</div><div class="rk">#' + p.rank + '</div></div>').join('');
+  const pod = [rows[1], rows[0], rows[2]].filter(Boolean).map(p => '<div class="pod p' + p.rank + '"><div class="av">' + pilotSVG(medals[p.rank - 1]) + '</div><div class="nm">' + esc(p.name) + ' ' + flag(p.country) + '</div>' + (p.sub ? '<small>' + p.sub + '</small>' : '') + '<div class="pts">' + p.score + '</div><div class="rk">#' + p.rank + '</div></div>').join('');
   const row = p => '<li' + (p.me ? ' class="me"' : '') + '><small>' + p.rank + '</small><span class="av">' + pilotSVG(p.rank <= 3 ? medals[p.rank - 1] : '#57b8e8') + '</span><span>' + esc(p.name) + ' ' + flag(p.country) + '</span><small>' + (p.sub || '') + '</small><b>' + p.score + '</b></li>';
   let h = '<li style="display:block;border:0;padding:0"><div class="podium">' + pod + '</div></li>' + rows.slice(3, 10).map(row).join('');
   if (me && me.rank > 10) h += '<li class="sep">···</li>' + row(me);
@@ -2515,18 +2516,20 @@ async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'fl
   const clean = x => x.label.replace(/^\d+\.\s*/, '');
   let pk = $('bPick'); if (!pk){ pk = document.createElement('select'); pk.id = 'bPick'; pk.setAttribute('aria-label','Choose mission'); pk.style.cssText = 'width:100%;min-height:46px;margin:8px 0;padding:0 12px;border-radius:10px;font:600 16px Barlow,sans-serif;background:#123e66;color:#fff;border:2px solid #5fd0ff'; $('bTabs').after(pk); pk.onchange = () => showMissionBoard(MISSIONS.get(pk.value), 'flight'); }
   pk.innerHTML = [...MISSIONS.values()].filter(x => !x.soon).map(x => '<option value="' + x.id + '">' + esc(clean(x)) + '</option>').join(''); pk.value = m.id; pk.hidden = boardTab === 'overall';
-  $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bList').textContent = 'Loading…';
+  $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bNums').classList.remove('four'); $('bList').textContent = 'Loading…';
   const nm = store.get('pilot-name') || 'You';
   if (boardTab === 'overall'){ // highest from all flights, added up
     $('bDay').textContent = 'All flights'; $('bTitle').textContent = 'Overall leaderboard';
     const bests = [...MISSIONS.values()].map(x => missionBest(x)).filter(v => v != null), myTotal = bests.reduce((a,v) => a+v, 0);
     $('bNums').innerHTML = '<div>Your total<b>' + myTotal + '</b></div><div>Flights<b>' + bests.length + ' / ' + MISSIONS.size + '</b></div><div>Best flight<b>' + (bests.length ? Math.max(...bests) : '—') + '</b></div>';
     const d = await fetchBoard('/api/overall_board'); if (boardTab !== 'overall' || boardMission !== m) return;
+    if (d && d.stats) statCells(d.stats);
     $('bList').innerHTML = d && d.top.length ? boardHTML(d.top, d.me) : boardHTML(myTotal ? [{rank:1, name:nm, score:myTotal, me:true, sub:bests.length + ' flights'}] : [], null);
   } else { // this flight only, high scores for that flight
     $('bDay').textContent = 'By mission'; $('bTitle').textContent = m.menu.title + ' leaderboard';
     const rows = missionBoard(m); $('bNums').innerHTML = '<div>Best<b>' + (rows[0] ?? '—') + '</b></div><div>Flights<b>' + rows.length + '</b></div><div>Latest<b>' + (rows.length ? rows[rows.length-1] : '—') + '</b></div>';
     const d = await fetchBoard('/api/mission_board?mission=' + encodeURIComponent(m.id)); if (boardTab !== 'flight' || boardMission !== m) return;
+    if (d && d.stats) statCells(d.stats);
     $('bList').innerHTML = d && d.top.length ? boardHTML(d.top, d.me) : boardHTML(rows.map((v,i) => ({rank:i+1, name:nm, score:v, me:i===0})), null);
   } }
 document.addEventListener('click', e => { if (e.target.id === 'bTabOverall' && boardMission) showMissionBoard(boardMission, 'overall'); if (e.target.id === 'bTabFlight' && boardMission) showMissionBoard(boardMission, 'flight'); });
@@ -2562,11 +2565,13 @@ function newDay(){
   S.day = t; showMenu(); return true;
 }
 setInterval(() => { if (S.mode === 'menu') newDay(); }, 10000);
+function logFlight(ev, R){ const m = S.F && S.F.mission; if (!online.on || !m) return;
+  fetch(apiUrl('mx_log'), {method:'POST', keepalive:true, headers:apiHead(), body:JSON.stringify({p_player:online.me(), p_mission:m.id, p_event:ev, p_crashed:!!(R && R.crash), p_won:!!(R && R.won), p_score:R ? R.total : 0})}).catch(() => {}); }
 function startFly(){
   askClose(); ask.n = 0; ask.left = 15; // same restart budget for every mission
   if (activeMission) return activeMission.open();
   if (newDay()) return;
-  audioStart(); quiet(); voxStop(); resetFlight(); bolts.reset(bolts.base); online.start(); S.mode = 'fly'; S.cam = store.get('view') === 'real' ? 'real' : S.F.cockpit || store.get('view') === 'cockpit' ? 'cockpit' : 'chase';
+  audioStart(); quiet(); voxStop(); resetFlight(); bolts.reset(bolts.base); online.start(); logFlight('start'); S.mode = 'fly'; S.cam = store.get('view') === 'real' ? 'real' : S.F.cockpit || store.get('view') === 'cockpit' ? 'cockpit' : 'chase';
   inp.sx = inp.sy = 0; knob.style.transform = '';
   chase.set(S.x, S.y + 16, S.z + 52); camera.position.copy(chase); look.id = null; look.yaw = look.pitch = 0;
   $('hGoal').textContent = S.F.ch.goal + (S.F.hard ? ' · Wind ' + S.F.ws + ' kt' : ''); $('papi').hidden = !!S.F.noPapi; document.body.classList.toggle('noaid', S.F.scene==='h');
@@ -2590,6 +2595,7 @@ function showResult(){ if (S.F.to && !S.res.crash){ $('hud').hidden = true; retu
 function resultCard(){
   $('res').classList.toggle('crash',!!S.res.crash); $('again').textContent = S.res.crash ? 'Try again' : 'Fly again'; $('shareTxt').hidden = true;
   const F = S.F, R = S.res;
+  if (!R.logged){ R.logged = true; logFlight('end', R); }
   $('res').dataset.mission = F.mission ? F.mission.id : 'daily';
   const rs = F.mission ? (F.mission.result || {}) : {};
   $('rApt').textContent = F.mission ? ((F.mission.result||{}).apt || 'Special · ' + F.a.city) : F.ch.name;
@@ -2707,6 +2713,7 @@ $('pilot').addEventListener('submit', async e => {
     else $('rLive').insertAdjacentHTML('beforeend', ' Saved as ' + esc(n) + '.'); }
   catch(x){ /* name already saved on phone; DB sync retries next flight */ }
 });
+const statCells = s => { $('bNums').classList.add('four'); $('bNums').innerHTML = cell(s.pilots, 'pilots') + cell(s.tries, 'tries') + cell(s.crashed, 'crashed') + cell(s.beaten, 'times beaten'); };
 const cell = (v, l) => '<div><b>' + (v == null ? '–' : Number(v).toLocaleString()) + '</b>' + l + '</div>';
 let bDay = 0, bFrom = 'menu';
 async function showBoard(n){
