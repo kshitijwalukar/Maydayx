@@ -1084,10 +1084,10 @@ function buildRoof(F){
   for(let y=-80;y<-6;y+=9) for(const x of [-31.3,31.3]) box(win,x,y,-L/2,.4,2.4,L-6);
   for(let y=-80;y<-6;y+=9) box(win,0,y,2.3,56,2.4,.4);
   slab(50,L,0,-L/2,flat(STD({color:C('#3c4045'),roughness:.9}),-30));
-  for(let z=-20;z>-L+20;z-=40) box(white,0,.06,z,.9,.1,18);
-  for(let x=-18;x<=18;x+=6) box(white,x,.06,-16,2.4,.1,22);
+  if(!F.scene) for(let z=-20;z>-L+20;z-=40) box(white,0,.06,z,.9,.1,18);
+  if(!F.scene) for(let x=-18;x<=18;x+=6) box(white,x,.06,-16,2.4,.1,22);
   for(let z=0;z>=-L;z-=30) for(const x of [-25,25]) box(white,x,.5,z,.7,1,.7);
-  for(let x=-24;x<=24;x+=6){ box(green,x,.4,1,1,.8,1); box(red,x,.4,-L,1,.8,1); }
+  if(!F.scene) for(let x=-24;x<=24;x+=6){ box(green,x,.4,1,1,.8,1); box(red,x,.4,-L,1,.8,1); }
   box(red,0,.12,-F.stop,48,.14,2.5);
   for(let i=0;i<420;i++){ const s=i%2?1:-1, h=14+r()*r()*66, x=s*(90+r()*700), z=1900-r()*(L+3200), w=20+r()*34;
     box(walls[i%4],x,h/2-90,z,w,h,w); box(win,x,h-90-6,z,w+.3,1.6,w+.3); }
@@ -1371,12 +1371,15 @@ function makePlane(sp){
     }
     // side lettering: yesterday's best named pilot, with the game's name moved below the windows
     const side = (text, y, px, front, back) => {
-      c.fillStyle = K.tail; c.textBaseline = 'middle'; c.textAlign = 'left'; const max = X(back) - X(front);
+      c.fillStyle = K.text || K.tail; c.textBaseline = 'middle'; c.textAlign = 'left'; const max = X(back) - X(front);
       c.font = 'bold ' + px + 'px "Barlow Condensed","Arial Narrow",sans-serif'; const w = c.measureText(text).width; if (w > max) c.font = 'bold ' + Math.floor(px * max / w) + 'px "Barlow Condensed","Arial Narrow",sans-serif';
       const len = Math.min(w, max);
       c.save(); c.translate(X(front) + len, y); c.scale(-1, 1); c.fillText(text, 0, 0); c.restore();
       c.save(); c.translate(X(front), HH - y); c.scale(1, -1); c.fillText(text, 0, 0); c.restore();
     };
+    if (K.flag){ ['#ff9933','#ffffff','#138808'].forEach((q,i)=>{ for(const y of [262+i*38, HH-300-i*38]){ c.fillStyle=q; c.fillRect(X(-16),y,X(9)-X(-16),38); } });
+      for(const y of [319, HH-319]){ const cx=X(-3); c.strokeStyle='#000080'; c.lineWidth=4; c.beginPath(); c.arc(cx,y,30,0,7); c.stroke(); c.lineWidth=2; for(let i=0;i<24;i++){ c.beginPath(); c.moveTo(cx,y); c.lineTo(cx+30*Math.cos(i*.2618),y+30*Math.sin(i*.2618)); c.stroke(); } } }
+    if (K.med){ for(const y of [285, HH-321]){ c.fillStyle='#d4141c'; c.fillRect(X(-16),y,X(9)-X(-16),36); } for(const y of [120, HH-120]){ c.fillStyle='#d4141c'; c.fillRect(X(7)-14,y-48,28,96); c.fillRect(X(7)-48,y-14,96,28); } }
     if (ace && !sp){ side(ace, 136, 104, -13, 6.4); side('MAYDAY X', 300, 46, -14, -5.4); }
     else side(K.label, 140, 92, -12.5, 6.4);
   };
@@ -1494,7 +1497,7 @@ const jet = {kids:[...plane.children], parts:plane.userData.parts, beacon:plane.
 let craft = 'jet';
 function useCraft(k){
   if (k === 'herc' && !crafts.herc){ const h = makeHerc(); plane.add(h); crafts.herc = {kids:[h], parts:h.userData.parts, beacon:h.userData.beacon, eye:[0, .75, -12.4], props:h.userData.props, repaint:h.userData.repaint}; }
-  if (k[0] === 'x' && !crafts[k]){ const h = makePlane(SPEC[k]); plane.add(h); crafts[k] = {kids:[h], parts:h.userData.parts, beacon:h.userData.beacon, eye:crafts.jet.eye, props:h.userData.props}; }
+  if (k[0] === 'x' && !crafts[k]){ const h = makePlane(SPEC[k]); plane.add(h); crafts[k] = {kids:[h], parts:h.userData.parts, beacon:h.userData.beacon, eye:crafts.jet.eye, props:h.userData.props}; if(k==='xamb') medKit(h); }
   if (k === craft) return; const old = crafts[craft], now = crafts[k]; clearWreck(); old.wreck = {set:wreck.set, mats:wreck.mats, kids:[...wreck.group.children]}; for (const o of old.wreck.kids) wreck.group.remove(o);
   wreck.set = now.wreck ? now.wreck.set : null; wreck.mats = now.wreck ? now.wreck.mats : null; if (now.wreck) for (const o of now.wreck.kids) wreck.group.add(o);
   for (const o of old.kids) o.visible = false; for (const o of now.kids) o.visible = true;
@@ -2500,7 +2503,7 @@ function finishMission(m, R, meta){
 // ==================================================
 
 // ---------- screens ----------
-function fillPick(){ { const cur=activeMission||(S.F&&S.F.mission)||MISSIONS.get('hr'), sec=cur.sec||'Real accidents'; $('pick').innerHTML=[...MISSIONS.values()].filter(m=>!m.hide&&(m.sec||'Real accidents')===sec).map(m=>'<option value="'+m.id+'"'+''+'>'+m.label+(m.soon?' · 🔒':'')+'</option>').join(''); $('pick').value=cur.id; for(const t of $('tabs').children) t.setAttribute('aria-selected',t.textContent===sec); return; } const sel0=$('pick'); sel0.innerHTML=[...MISSIONS.values()].map(m=>'<option value="'+m.id+'">'+m.label+(missionBest(m)!=null?' · '+missionBest(m):'')+'</option>').join(''); sel0.value=activeMission?activeMission.id:'hr'; return;
+function fillPick(){ { const cur=activeMission||(S.F&&S.F.mission)||MISSIONS.get('hr'), sec=cur.sec||'Real accidents'; $('pick').innerHTML=[...MISSIONS.values()].filter(m=>!m.hide&&(m.sec||'Real accidents')===sec).map(m=>'<option value="'+m.id+'"'+(m.soon?' disabled':'')+'>'+m.label+(m.soon?' · 🔒 '+esc(m.lock||'Locked'):'')+'</option>').join(''); $('pick').value=cur.id; for(const t of $('tabs').children) t.setAttribute('aria-selected',t.textContent===sec); return; } const sel0=$('pick'); sel0.innerHTML=[...MISSIONS.values()].map(m=>'<option value="'+m.id+'">'+m.label+(missionBest(m)!=null?' · '+missionBest(m):'')+'</option>').join(''); sel0.value=activeMission?activeMission.id:'hr'; return;
   const saved = n => total.me ? total.me.mine[n] : store.get('pts-' + n);
   const t = todayNum(), sel = $('pick'), opts = [];
   for (let n = t; n >= 1 && n > t - 60; n--){ const a = airportOf(n); opts.push('<option value="' + n + '">' + (n === t ? 'Today' : '#' + n) + ' · ' + a.city + (saved(n) != null ? ' · ' + saved(n) : total.me ? ' · not saved yet' : '') + '</option>'); }
@@ -2566,7 +2569,7 @@ function startFly(){
   audioStart(); quiet(); voxStop(); resetFlight(); bolts.reset(bolts.base); online.start(); S.mode = 'fly'; S.cam = store.get('view') === 'real' ? 'real' : S.F.cockpit || store.get('view') === 'cockpit' ? 'cockpit' : 'chase';
   inp.sx = inp.sy = 0; knob.style.transform = '';
   chase.set(S.x, S.y + 16, S.z + 52); camera.position.copy(chase); look.id = null; look.yaw = look.pitch = 0;
-  $('hGoal').textContent = S.F.ch.goal; $('papi').hidden = !!S.F.noPapi; document.body.classList.toggle('noaid', S.F.scene==='h');
+  $('hGoal').textContent = S.F.ch.goal + (S.F.hard ? ' · Wind ' + S.F.ws + ' kt' : ''); $('papi').hidden = !!S.F.noPapi; document.body.classList.toggle('noaid', S.F.scene==='h');
   $('menu').hidden = true; $('res').hidden = true; $('hud').hidden = false;
   $('hApt').textContent = S.F.mission && SPEC[S.F.craft] ? SPEC[S.F.craft].label : S.F.a.c + ' ' + S.F.a.rw; $('hDist').previousElementSibling.textContent = S.F.a.ship ? 'Ship' : 'Runway';
   say(S.F.ch.name, '', 2);
@@ -2949,10 +2952,18 @@ function story3d(c,n,x,y,r,k,t){
   for(const p of m.userData.props||[]) p.rotation.z+=.5;
   S3.R.render(S3.sc,S3.cam); c.drawImage(S3.R.domElement,0,0,400,240);
 }
+const HI={"Hudson River": ["उड़ान के तुरंत बाद पक्षी दोनों इंजनों से टकरा गए। कोई हवाई अड्डा पास नहीं है, इसलिए कप्तान हडसन नदी की ओर मुड़ते हैं।", "बिना इंजन के, पंख सीधे रखकर उतरें।"], "Gimli Glider": ["ईंधन नापने की गलती से 41,000 फ़ीट पर टंकियाँ खाली हो गईं। सबसे पास एक पुराना हवाई अड्डा है।", "ग्लाइड करके धीरे से उतरें।"], "Azores Glide": ["रात में समुद्र के ऊपर ईंधन रिसने से दोनों इंजन बंद हो गए। विमान में 306 लोग हैं।", "विमान को द्वीप पर उतारें और रेखा के पास रोकें।"], "Levee Landing": ["भयंकर तूफ़ान से दोनों इंजन बंद हो गए। कप्तान एक पतला घास का बाँध चुनते हैं।", "बारिश में ठीक बीच में उतरें।"], "River Ditching": ["ओलों और बारिश से दोनों इंजन बंद हो गए। चालक दल नदी पर उतरने की कोशिश करता है।", "धीरे उतरें और सीधे रहें।"], "Lost Propeller": ["एक प्रोपेलर टूटकर विमान के पेट में जा लगा और नियंत्रण जाम हो गए।", "विमान एक ओर खिंचेगा, उसे संभालें।"], "Sideways Wheel": ["आगे का पहिया तिरछा अटक गया है। पूरी दुनिया लाइव देख रही है।", "बहुत धीरे, बीच की रेखा पर उतरें।"], "Belly Landing": ["एक भी पहिया नीचे नहीं आ रहा। दमकल दल रनवे पर झाग बिछाता है।", "बहुत हल्के से उतरें और सीधे रहें।"], "Night Bounce": ["रात में एक भारी मालवाहक विमान ज़ोर से उतरा, उछला और पलट गया।", "हवा में एक ही बार में आराम से उतरें।"], "Open Roof": ["24,000 फ़ीट पर केबिन की छत का बड़ा हिस्सा उड़ गया।", "विमान कमज़ोर है, धीरे उड़ाएँ और उतारें।"], "Blown Window": ["खिड़की उड़ गई और कप्तान आधे बाहर खिंच गए। दल उन्हें पकड़े हुए है।", "शांत रहें और विमान उतारें।"], "Exploding Engine": ["एक इंजन फट गया और तार व ईंधन की नलियाँ कट गईं।", "भारी विमान को रेखा के पास रोकें।"], "Sioux City": ["सारे हाइड्रोलिक बंद हो गए। दल केवल थ्रॉटल से विमान चला रहा है।", "खिंचाव से लड़ें और रनवे पर उतारें।"], "Missile Strike": ["मिसाइल से बाएँ पंख में आग लग गई और नियंत्रण टूट गए।", "जलते विमान को सुरक्षित उतारें।"], "Volcanic Ash": ["रात में ज्वालामुखी की राख से चारों इंजन बंद हो गए। शीशा धुंधला है।", "धुंध में बीच की रेखा पर उतरें।"], "Kai Tak": ["पायलट इमारतों के बीच से मुड़कर तेज़ हवा में बंदरगाह के रनवे पर उतरते थे।", "तिरछी हवा में बीच में उतरें।"], "Frozen Fuel": ["हवाई अड्डे से कुछ सेकंड पहले ईंधन में बर्फ़ जम गई और इंजनों की ताक़त चली गई।", "ग्लाइड को जितना हो सके लंबा करें।"], "Cornfield": ["उड़ान के तुरंत बाद पक्षी इंजनों से टकराए। कप्तान मक्के के खेत में उतरते हैं।", "बिना ताक़त के पंख सीधे रखें।"], "Too Fast": ["ख़राब ईंधन से एक इंजन तेज़ गति पर अटक गया। विमान बहुत तेज़ आ रहा है।", "गति घटाएँ और ब्रेक बचाएँ।"], "Frozen Cockpit": ["पहाड़ों के ऊपर खिड़की उड़ गई। जमा देने वाली हवा में कप्तान हाथ से उड़ा रहे हैं।", "ठंडी हवा में विमान को सुरक्षित उतारें।"], "Short Runway": ["रनवे छोटा है और आगे ऊँची इमारतें हैं।", "जल्दी उड़ान भरें और ऊपर चढ़ें।"], "Engine Failure": ["दौड़ते समय एक इंजन बंद हो जाता है।", "विमान को बीच में रखें और उड़ान भरें।"], "Storm Crosswind": ["तेज़ तिरछी हवा विमान को धकेल रही है।", "विमान को सीधा रखें।"], "Mountain Ridge": ["हवा पतली है और आगे ऊँची पहाड़ी है।", "लगातार ऊपर चढ़ें।"], "Carrier Deck": ["एक मालवाहक विमान को चलते युद्धपोत पर उतरना है। डेक बहुत छोटा है।", "हरे निशान में उतरें।"], "Park in the Box": ["बहुत छोटे रनवे पर एक लाल पार्किंग बॉक्स बना है।", "धीरे उतरें और पूरा विमान बॉक्स में रोकें।"], "Airbus A380": ["यह सबसे बड़ा यात्री विमान है, दो मंज़िल और चार इंजन वाला।", "भारी है, इसलिए नाक जल्दी उठाएँ।"], "Antonov An-225 Mriya": ["यह अब तक का सबसे भारी विमान है, छह इंजनों वाला।", "रेखा के पास रोकें।"], "Stratolaunch Roc": ["दो धड़ और दुनिया का सबसे चौड़ा पंख।", "इसे बीच में रखकर उतारें।"], "Mil V-12": ["यह अब तक का सबसे बड़ा हेलीकॉप्टर है।", "इसे धीरे और सावधानी से उतारें।"], "LZ 129 Hindenburg": ["यह गैस से भरा एक विशाल हवाई जहाज़ है।", "इसे बहुत धीरे नीचे लाएँ।"], "Airbus Beluga": ["व्हेल जैसा यह विमान विमान के हिस्से ढोता है।", "सावधानी से उतारें।"], "Landing on Hospital": ["आपकी क्रश अचानक बेहोश हो गई है और उसे तुरंत इलाज चाहिए। सड़कें जाम हैं, इसलिए आप उसे एम्स की छत पर ले जा रहे हैं।", "अस्पताल की छत पर बहुत धीरे उतरें।"], "Republic Day VIP Drop": ["रास्ते बंद होने से नेता जी ध्वजारोहण समारोह में नहीं पहुँच पा रहे। इंडिया गेट के ऊपर से उड़कर कर्तव्य पथ पर उतरें।", "100 सेकंड में सलामी मंच के पास रोकें और खंभों से बचें।"]};
+let lang='en'; try{lang=localStorage.getItem('mx-lang')==='hi'?'hi':'en';}catch(e){}
+let lastFilm=null;
 function playFilm(n,title,where,text,job,fx,go,dep){
+  lastFilm=[n,title,where,text,job,fx,go,dep]; const hi=lang==='hi'&&HI[title]; if(hi){ text=hi[0]; job=hi[1]; if(dep)dep=['टावर, हम उड़ान के लिए तैयार हैं।','1. थ्रॉटल पूरा करें। 2. विमान सीधा रखें। 3. गति मिलने पर स्टिक धीरे नीचे खींचें। '+hi[1]]; }
+  let lb=$('sLang'); if(!lb){ lb=document.createElement('button'); lb.id='sLang'; lb.type='button'; lb.style.cssText='display:block;margin:6px auto;padding:8px 18px;border-radius:20px;border:1px solid #5fd0ff;background:#123e66;color:#fff;font:600 15px sans-serif'; $('sW').after(lb);
+    lb.onclick=()=>{ lang=lang==='hi'?'en':'hi'; try{localStorage.setItem('mx-lang',lang);}catch(e){} quiet(); cancelAnimationFrame(film.id); playFilm(...lastFilm); }; }
+  lb.textContent=lang==='hi'?'Switch to English':'हिंदी में सुनें';
   goFly=go; $('sT').textContent=title; $('sW').textContent=where; story.hidden=false; $('sGo').focus(); cancelAnimationFrame(film.id);
-  const cv=$('sCv'); cv.width=800; cv.height=480; const c=cv.getContext('2d'); c.setTransform(2,0,0,2,0,0); const K=SPEC['x'+n]||S_('#f6f6f2','#14325c','#c8102e',2,''),p=text.match(/[^.]+\./g)||[text];
+  const cv=$('sCv'); cv.width=800; cv.height=480; const c=cv.getContext('2d'); c.setTransform(2,0,0,2,0,0); const K=SPEC['x'+n]||S_('#f6f6f2','#14325c','#c8102e',2,''),p=text.match(/[^.।]+[.।]/g)||[text];
   const sc=[['What happened',p[0]],['The emergency',p.slice(1).join(' ')||p[0]],['Radio call','Mayday, mayday. You have control. Rescue teams are getting ready.'],['What you do','1. Turn to line up. 2. Pull the stick down gently to lift the nose. 3. Touch down softly, then hold Brake. '+job]];
+  if(hi){ sc[0][0]='क्या हुआ'; sc[1][0]='आपातकाल'; sc[2]=['रेडियो संदेश','मेडे, मेडे। नियंत्रण आपके हाथ में है। बचाव दल तैयार है।']; sc[3]=['आपको क्या करना है','1. रनवे की सीध में आएँ। 2. नाक उठाने के लिए स्टिक धीरे नीचे खींचें। 3. धीरे उतरें और ब्रेक दबाए रखें। '+job]; }
   if(dep){ sc[2][1]=dep[0]; sc[3][1]=dep[1]; }
   let k=-1,at=0;
   (function tick(now){
@@ -2987,10 +2998,10 @@ let sayQ=[];
 function quiet(){ sayId++; saying=false; sayQ.length=0; sayKeep.length=0; if(window.speechSynthesis)speechSynthesis.cancel(); }
 function pump(){ if(saying||!sayQ.length)return;
   if(ac&&ac.currentTime<vox.until){ setTimeout(pump,200); return; } // let a recorded callout finish
-  const q=sayQ.shift(), id=sayId, parts=q.text.match(/[^.!?]+[.!?]*/g)||[q.text], voice=bestVoice(); let i=0; saying=true;
+  const q=sayQ.shift(), id=sayId, parts=q.text.match(/[^.!?।]+[.!?।]*/g)||[q.text], hiSay=!story.hidden&&/[\u0900-\u097F]/.test(q.text), voice=hiSay?speechSynthesis.getVoices().filter(v=>/^hi/i.test(v.lang)).sort((a,b)=>/natural|neural|google/i.test(b.name)-/natural|neural|google/i.test(a.name))[0]:bestVoice(); let i=0; saying=true;
   if(q.cap){ $('cap').innerHTML=q.cap; $('cap').hidden=false; capT=performance.now()+4500; }
   const next=()=>{ if(id!==sayId)return; if(i>=parts.length){ saying=false; sayKeep.length=0; setTimeout(pump,120); return; }
-    const u=new SpeechSynthesisUtterance(parts[i++].trim()); sayKeep.push(u); if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-US';
+    const u=new SpeechSynthesisUtterance(parts[i++].trim()); sayKeep.push(u); if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang=hiSay?'hi-IN':'en-US';
     u.pitch=q.pitch; u.rate=q.rate; let done=false; const end=()=>{ if(done)return; done=true; clearTimeout(dog); next(); };
     const dog=setTimeout(end,u.text.length*130+4000); u.onend=end; u.onerror=end; speechSynthesis.speak(u); };
   next(); }
@@ -3123,6 +3134,8 @@ function add3(sec,title,where,text,job,craft,mk){
     open(){ activeMission=null; playFilm(craft?craft.slice(1):2,title,where,text,job,'',()=>{ activeMission=null; startFly(); }); }, tick(){}});
 }
 const big=(i,name,goal,ok,extra)=>()=>{ const F=flight(100+11*i); F.ch={id:'g'+i,name,goal,ok}; Object.assign(F,extra); F.sx=(F.off<.5?-1:1)*150; return F; };
+SPEC.xamb=S_(W,'#d4141c','#d4141c',2,'AIR AMBULANCE',{med:true,belly:'#d4141c'});
+SPEC.xind=S_(W,'#ff9933','#138808',2,'BHARAT',{flag:true,text:'#000080'});
 SPEC.x23=S_(W,'#1f5fbf','#5ab0ff',4,'A380',{hump:2});
 SPEC.x24=S_(W,'#1565c0','#f5c400',6,'AN-225',{fins:true});
 SPEC.x25=S_(W,'#1d2f5f','#c8102e',6,'ROC',{twin:true,fins:true});
@@ -3220,6 +3233,20 @@ for(const c of TOS){ const m=registerMission({id:c[0],sec:'Take off',label:c[1],
   open(){ activeMission=null; playFilm(2,c[1],'Take off',c[2],'','',()=>{ activeMission=null; startFly(); },
     ['Tower, we are ready for departure. Emergency crews are standing by.','1. Push the throttle to full. 2. Keep straight with the stick. 3. At '+Math.round(c[4]*KT)+' knots pull the stick down gently, then climb.']); }, tick(){}}); }
 // ---------- special missions: hospital terrace and Republic Day ----------
+function medKit(h){ const K=mxKit(), red='#d4141c', white='#ffffff';
+  for(const s of[-1,1]){ const x=s*10.5, y=-.25, z=.9, tilt=s*.11; K.box(white,3.4,.06,3,x,y,z,'paint',0,0,tilt); K.box(red,2.6,.08,.8,x,y+.04,z,'glow',0,0,tilt); K.box(red,.8,.08,2.4,x,y+.04,z,'glow',0,0,tilt);
+    K.box(red,2.6,.14,1.6,s*16,.22,3.9,'glow',0,0,tilt); K.cyl(red,1.34,1.34,.7,s*5.75,-1.75,-2.6,'paint',Math.PI/2);
+    K.box(white,.08,2.8,2.8,s*.38,5.2,15.6); K.box(red,.1,2.3,.75,s*.43,5.2,15.6,'glow'); K.box(red,.1,.75,2.3,s*.43,5.2,15.6,'glow'); }
+  K.build(h);
+  const beacons=['#ff2020','#2f7bff'].map((c,i)=>{ const g=new THREE.Group(), B=mxKit(); B.box(c,.7,.4,1.1,i?.45:-.45,2.35,-7,'glow'); B.build(g); g.add(glow([[i?.45:-.45,2.8,-7,c,5,1]])); h.add(g); return g; });
+  setInterval(()=>{ const on=Math.floor(performance.now()/220)%2; beacons[0].visible=!on; beacons[1].visible=!!on; },110); }
+// every mission: crosswind and gusts that grow along each section
+function harden(F){ const m=F.mission; if(!m||F.hard)return; F.hard=true; const i=[...MISSIONS.values()].filter(x=>x.sec===m.sec).indexOf(m);
+  if(F.to){ F.to=[...F.to]; F.to[8]=F.to[8]*1.35+3; F.ws=Math.round(F.to[8]*2); return; }
+  let ws=12+(i%5)*2, gust=4+(i%4)*2;
+  if(F.dead){ ws=13+(i%3); gust=5; } if(F.wx==='fog'){ ws=8; gust=3; } if(F.scene==='h'){ ws=15; gust=7; } if(F.scene==='r'){ ws=12; gust=5; } if(F.a.ship){ ws=Math.min(ws,16); gust=Math.min(gust,6); }
+  F.ws=Math.max(F.ws,ws); F.gust=Math.max(F.gust,gust); const side=F.wrel<0?-1:1; F.wrel=side*Math.max(Math.abs(F.wrel),65+(i%3)*10);
+  F.wfrom=(((F.a.hdg||0)+F.wrel)%360+360)%360; }
 function lockPop(m){ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#000a;padding:24px';
   d.innerHTML='<div style="background:#132435;color:#fff;border:1px solid #5fd0ff;border-radius:18px;padding:22px;max-width:340px;text-align:center"><div style="font-size:40px">🔒</div><h3>'+esc(m.label)+'</h3><p>'+esc(m.lock||'Coming soon')+'</p><button style="min-height:46px;width:100%">OK</button></div>';
   d.querySelector('button').onclick=()=>d.remove(); document.body.append(d); }
@@ -3245,7 +3272,12 @@ function delhiDeco(w){ const K=mxKit(), L=1500, sand='#c9a57a', red='#a34a34';
   for(let z=-30;z>-L;z-=45)for(const x of[-17,17]){ K.box('#ff8a1f',.5,1,7,x,.6,z); K.box('#ffffff',.55,.25,7,x,.8,z); }
   for(let z=200;z>-L;z-=38)for(const x of[-66,66]){ K.cyl('#5b3d28',.6,.8,6,x,3,z,'rubber'); K.ball('#2f6b34',5,4,5,x,8,z,'rubber'); }
   // India Gate, before the touchdown end
-  for(const x of[-13,13]){ K.box(sand,8,20,10,x,10,260); K.box(red,9,1.2,11,x,1,260); } K.box(sand,34,6,10,0,21,260); K.box('#e3c9a0',37,1,12,0,24.5,260); K.box(sand,24,2,8,0,26,260);
+  { const sh=new THREE.Shape(); [[-17,0],[-8,0],[-8,13]].forEach((p,i)=>i?sh.lineTo(...p):sh.moveTo(...p)); sh.absarc(0,13,8,Math.PI,0,true); [[8,0],[17,0],[17,24],[-17,24]].forEach(p=>sh.lineTo(...p));
+    const g=new THREE.ExtrudeGeometry(sh,{depth:10,bevelEnabled:false,curveSegments:20}); g.translate(0,0,-5); K.add(g,sand,'paint',0,0,260); }
+  K.box(red,36,1.4,11,0,.7,260); K.box('#e3c9a0',37,1,12,0,24.5,260); K.box(sand,24,3,8,0,26.5,260); K.cyl('#e3c9a0',5,7,2,0,29,260);
+  K.box('#b8ab95',1400,.02,L+1300,0,.03,-L/2); const r=mulberry(26), cols=['#efe6d2','#d9b98f','#b5644a','#e8dcc4','#c9c4b8'];
+  for(let i=0;i<650;i++){ const s=i%2?1:-1, x=s*(95+r()*520), z=500-r()*(L+1100); if(x<0&&x>-220&&z<-900&&z>-1100)continue; const h=8+r()*r()*28, wd=14+r()*22, d=14+r()*22; K.box(cols[i%5],wd,h,d,x,h/2,z); for(let y=3;y<h-2;y+=4)K.box('#33506b',wd+.3,1.4,d+.3,x,y,z,'glass'); K.box('#8a5a44',wd+1,.8,d+1,x,h,z); }
+  for(let z=100;z>-L;z-=55)for(let x=75;x<=90;x+=15)for(const s of[-1,1]){ K.cyl('#5b3d28',.5,.7,5,x*s,2.5,z,'rubber'); K.ball(r()<.5?'#2f6b34':'#3f7f3c',4+r()*2,4,4+r()*2,x*s,7,z,'rubber'); }
   // Rashtrapati Bhavan at the far end
   const e=-L-260; K.box(sand,220,26,40,0,13,e); K.box(red,224,5,44,0,2.5,e); for(let x=-100;x<=100;x+=9)K.cyl('#efdcb8',1.4,1.4,18,x,14,e+22); K.cyl(sand,22,22,14,0,33,e); K.ball('#8c6a58',20,17,20,0,40,e,'metal'); K.cyl('#d8b25a',.4,.4,12,0,61,e,'metal');
   // Parliament (Sansad Bhavan) beside the saluting base
@@ -3254,10 +3286,10 @@ function delhiDeco(w){ const K=mxKit(), L=1500, sand='#c9a57a', red='#a34a34';
   for(let i=0;i<5;i++){ K.box('#d9cbb0',3,1+i,90,-28-i*3,(1+i)/2,-1000); for(let z=-1043;z<-956;z+=2.2){ K.box(['#ff9933','#ffffff','#138808','#2b5fb0','#d62828'][Math.abs(Math.round(z*7+i*3))%5],.8,1.2,.9,-28-i*3,1.6+i,z); K.ball('#c98e66',.35,.38,.35,-28-i*3,2.55+i,z); } }
   for(let z=-1060;z<=-940;z+=12)for(const x of[-25,25]){ K.cyl('#dfe6ea',.08,.08,5,x,2.5,z,'metal'); ['#ff9933','#ffffff','#138808'].forEach((c,i)=>K.box(c,.08,.4,1.6,x,4.8-i*.4,z+.9)); } K.build(w);
   sign(w,'SANSAD BHAVAN',50,7,-72,12,pz,Math.PI/2); sign(w,'REPUBLIC DAY  ·  26 JANUARY 2027',44,5,0,18,265.2); }
-const bw0=buildWorld; buildWorld=function(F){ bw0(F); if(F.deco)F.deco(world); };
+const bw0=buildWorld; buildWorld=function(F){ harden(F); bw0(F); if(F.deco)F.deco(world); };
 const special=(id,n,over)=>{ const f=()=>{ const F=flight(n); Object.assign(F,{tod:'morning',wx:'clear',ws:3,gust:0,box:false,river:false,dead:false,oei:0,fx:''},over.f); F.a={...F.a,len:over.len,ship:false,mtn:null,sea:null,town:null}; F.sx=(F.off<.5?-1:1)*60; F.ch={id,name:over.name,goal:over.goal,ok:over.ok}; return F; }; f.key=id; return f; };
-add3('Special landings','Landing on Hospital','AIIMS New Delhi','Your crush has collapsed and needs urgent care. Roads are jammed, so you fly her to the AIIMS terrace.','Land gently on the hospital terrace.','',special('hospital',901,{len:900,name:'Save her',goal:'Softer than 300 fpm',ok:R=>R.td.fpm<300,f:{roof:true,noPapi:true,stop:650,deco:hospitalDeco,scene:'h'}}));
-add3('Special landings','Republic Day VIP Drop','Kartavya Path · 26 January 2027','Roadblocks have stopped the Neta from reaching the flag hoisting. Fly over India Gate and land on Kartavya Path.','Stop near the saluting base within 100 seconds. Stay clear of poles and barricades.','',special('republic',902,{len:1500,name:'On time',goal:'Stop within 60 m of the line, in 100 seconds',ok:R=>Math.abs(R.err)<=60,f:{stop:1000,deco:delhiDeco,scene:'r'}}));
+add3('Special landings','Landing on Hospital','AIIMS New Delhi','Your crush has collapsed and needs urgent care. Roads are jammed, so you fly her to the AIIMS terrace.','Land gently on the hospital terrace.','xamb',special('hospital',901,{len:900,name:'Save her',goal:'Softer than 300 fpm',ok:R=>R.td.fpm<300,f:{roof:true,noPapi:true,stop:650,deco:hospitalDeco,scene:'h'}}));
+add3('Special landings','Republic Day VIP Drop','Kartavya Path · 26 January 2027','Roadblocks have stopped the Neta from reaching the flag hoisting. Fly over India Gate and land on Kartavya Path.','Stop near the saluting base within 100 seconds. Stay clear of poles and barricades.','xind',special('republic',902,{len:1500,name:'On time',goal:'Stop within 60 m of the line, in 100 seconds',ok:R=>Math.abs(R.err)<=60,f:{stop:1000,deco:delhiDeco,scene:'r'}}));
 let lastTick=0;
 setInterval(()=>{ const F=S.F; if(S.mode!=='fly'||!F||F.scene!=='r')return; const ax=Math.abs(S.x);
   if(Math.abs(S.z-260)<7&&S.y<27&&ax<19) return crash('Hit the India Gate tower');
@@ -3309,7 +3341,7 @@ const shade=(()=>{const c=document.createElement('canvas');c.width=c.height=256;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(44,44).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.renderOrder=2;scene.add(m);return m;})();
 const MB=(w,c,x,y,z,a,b,d,glowing)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,d),new THREE.MeshStandardMaterial({color:C(c),roughness:.55,metalness:.2}));m.position.set(x,y,z);if(glowing){m.material.emissive=C(c);}w.add(m);return m;};
 function mxScenery(F){
-  MX_.strobes=[]; if(F.a.ship) return; const L=F.a.len,r=mulberry(F.seed+31);
+  MX_.strobes=[]; if(F.a.ship||F.scene) return; const L=F.a.len,r=mulberry(F.seed+31);
   if(!F.dark) for(let i=0;i<14;i++){const g=glow([[0,1.4,330+i*42,'#ffffff',5,1]]);world.add(g);MX_.strobes.push(g);}
   if(!F.river){ // rubber, wear and patched asphalt over the runway, plus apron floodlights
     const c=document.createElement('canvas');c.width=128;c.height=1024;const g=c.getContext('2d');
