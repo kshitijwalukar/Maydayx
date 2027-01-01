@@ -533,7 +533,6 @@ input{font:16px Barlow,system-ui,sans-serif;color:var(--ink);background:rgba(0,0
 #board h2,#daily h2{font-size:32px;margin:12px 0 2px}
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .nums div{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--dim)}
-.nums.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .nums b{display:block;font:700 24px "Barlow Condensed",sans-serif;color:var(--ink)}
 .lb{list-style:none;margin:0 0 12px;padding:0}
 .lb li{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:9px 6px;border-bottom:1px solid var(--line)}
@@ -2516,7 +2515,7 @@ async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'fl
   const clean = x => x.label.replace(/^\d+\.\s*/, '');
   let pk = $('bPick'); if (!pk){ pk = document.createElement('select'); pk.id = 'bPick'; pk.setAttribute('aria-label','Choose mission'); pk.style.cssText = 'width:100%;min-height:46px;margin:8px 0;padding:0 12px;border-radius:10px;font:600 16px Barlow,sans-serif;background:#123e66;color:#fff;border:2px solid #5fd0ff'; $('bTabs').after(pk); pk.onchange = () => showMissionBoard(MISSIONS.get(pk.value), 'flight'); }
   pk.innerHTML = [...MISSIONS.values()].filter(x => !x.soon).map(x => '<option value="' + x.id + '">' + esc(clean(x)) + '</option>').join(''); pk.value = m.id; pk.hidden = boardTab === 'overall';
-  $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bNums').classList.remove('four'); $('bList').textContent = 'Loading…';
+  $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bList').textContent = 'Loading…';
   const nm = store.get('pilot-name') || 'You';
   if (boardTab === 'overall'){ // highest from all flights, added up
     $('bDay').textContent = 'All flights'; $('bTitle').textContent = 'Overall leaderboard';
@@ -2713,7 +2712,7 @@ $('pilot').addEventListener('submit', async e => {
     else $('rLive').insertAdjacentHTML('beforeend', ' Saved as ' + esc(n) + '.'); }
   catch(x){ /* name already saved on phone; DB sync retries next flight */ }
 });
-const statCells = s => { $('bNums').classList.add('four'); $('bNums').innerHTML = cell(s.pilots, 'pilots') + cell(s.tries, 'tries') + cell(s.crashed, 'crashed') + cell(s.beaten, 'times beaten'); };
+const statCells = s => { $('bNums').innerHTML = cell(s.pilots, 'pilots') + cell(s.tries, 'tries') + cell(s.crashed, 'crashed'); };
 const cell = (v, l) => '<div><b>' + (v == null ? '–' : Number(v).toLocaleString()) + '</b>' + l + '</div>';
 let bDay = 0, bFrom = 'menu';
 async function showBoard(n){
