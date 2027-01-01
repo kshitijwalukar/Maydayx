@@ -21,6 +21,7 @@ label input:checked{background:#18b877}label input:checked::after{left:23px}
 <p id="msg" role="status"></p><div id="stats" hidden></div><section class="card" id="fc" hidden><h3>Today’s featured game</h3><select id="fm" class="hint" aria-label="Game"></select>
 <label>Show card on home screen<input type="checkbox" id="fs"></label><label>Play Now is ON<input type="checkbox" id="fl"></label>
 <input id="fu" class="hint" maxlength="60" placeholder="Unlock text, e.g. UNLOCK TODAY AT 7 PM" aria-label="Unlock text">
+<input id="ft" class="hint" maxlength="32" placeholder="Title (blank = game’s name)" aria-label="Title">
 <input id="fd" class="hint" maxlength="140" placeholder="Description (blank = game’s own goal)" aria-label="Description">
 <input id="fb" class="hint" maxlength="80" placeholder="Badges, comma separated (blank = none)" aria-label="Badges">
 <button id="fsave">Save featured</button> <span id="fmsg" role="status"></span></section><div id="list"></div></main>
@@ -68,12 +69,13 @@ $('login').onsubmit=async e=>{ e.preventDefault(); $('msg').textContent='Loading
       v.onchange=()=>{ if(v.checked){l.checked=false;h.value='';} refresh(); }; l.onchange=()=>{ if(l.checked)v.checked=false; refresh(); }; h.oninput=refresh; boxes.push(b); }
     const f=(await api2({})).featured||{};
     $('fm').replaceChildren(...mx().map(([id,name])=>new Option(name,id))); if(f.mission)$('fm').value=f.mission;
-    $('fs').checked=!!f.show; $('fl').checked=!!f.live; $('fu').value=f.unlock||''; $('fd').value=f.desc||''; $('fb').value=f.badges||''; $('fc').hidden=false;
+    $('fs').checked=!!f.show; $('fl').checked=!!f.live; const d=f.mission?f:{unlock:'UNLOCK TODAY AT 7 PM',title:'Hospital Landing',desc:'Emergency rooftop heli-pad & runway landing mission • Bonus +50% XP',badges:'+50% XP BONUS, SPECIAL EVENT, REWARD: 500 PTS'}; if(!f.mission)$('fm').value='hospital';
+    $('fu').value=d.unlock||''; $('ft').value=d.title||''; $('fd').value=d.desc||''; $('fb').value=d.badges||''; $('fc').hidden=false;
     $('msg').textContent=''; $('login').hidden=true; $('bar').hidden=false; refresh();
     loadStats().catch(e=>$('msg').textContent='Analytics not loaded: '+e.message);
   }catch(e){ $('msg').textContent=e.message; } };
 $('fsave').onclick=async()=>{ $('fmsg').textContent='Saving…';
-  try{ await api2({save:{mission:$('fm').value,show:$('fs').checked,live:$('fl').checked,unlock:$('fu').value,desc:$('fd').value,badges:$('fb').value}}); $('fmsg').textContent='Saved.'; }
+  try{ await api2({save:{mission:$('fm').value,show:$('fs').checked,live:$('fl').checked,unlock:$('fu').value,title:$('ft').value,desc:$('fd').value,badges:$('fb').value}}); $('fmsg').textContent='Saved.'; }
   catch(e){ $('fmsg').textContent=e.message; } };
 $('cancel').onclick=()=>{ boxes.forEach(b=>{[b.v.checked,b.l.checked,b.h.value]=JSON.parse(b.was);}); $('msg').textContent='Changes discarded.'; refresh(); };
 $('save').onclick=async()=>{ busy=true; refresh(); $('msg').textContent='Saving…';

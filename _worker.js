@@ -56,7 +56,7 @@ async function handleApi(request,env){
     if(fn==='mx_admin_featured'){
       if(!await isAdmin(b.key))return json({error:'Wrong password'},403);
       if(b.save){ const t=(v,n)=>String(v||'').trim().slice(0,n);
-        feat={mission:t(b.save.mission,40),show:!!b.save.show,live:!!b.save.live,unlock:t(b.save.unlock,60),desc:t(b.save.desc,140),badges:t(b.save.badges,80)};
+        feat={mission:t(b.save.mission,40),show:!!b.save.show,live:!!b.save.live,unlock:t(b.save.unlock,60),title:t(b.save.title,32),desc:t(b.save.desc,140),badges:t(b.save.badges,80)};
         await db.prepare(`INSERT OR REPLACE INTO mx_featured VALUES(1,?1)`).bind(JSON.stringify(feat)).run(); }
       return json({featured:feat});
     }
