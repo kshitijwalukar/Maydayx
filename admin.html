@@ -12,6 +12,7 @@ label input::after{content:"";position:absolute;top:3px;left:3px;width:20px;heig
 label input:checked{background:#18b877}label input:checked::after{left:23px}
 #bar{position:fixed;left:0;right:0;bottom:0;background:#132435;border-top:1px solid #27405a;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 #bar>div{max-width:620px;margin:auto;display:flex;align-items:center;gap:10px}#count{flex:1;color:#93a9bb}[hidden]{display:none!important}
+.hint{width:100%;padding:10px;margin-bottom:14px;border-radius:10px;border:1px solid #35526f;background:#0b1620;color:#fff;font:inherit}.hint:disabled{opacity:.35}
 </style>
 <main><h1>Mission admin</h1><p>Switch a mission on to make it live. Missions that are off show as “Coming soon”.</p>
 <form class="card" id="login"><div class="row"><input id="key" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password"><button>Open</button></div></form>
@@ -25,21 +26,24 @@ const api=async body=>{
   let r; try{ r=await fetch('/api/mx_admin_set',{method:'POST',body:JSON.stringify({key:$('key').value,...body})}); }
   catch(e){ throw Error('Cannot reach the server. Open this page from your deployed site, not as a local file.'); }
   const d=await r.json().catch(()=>({error:'No server here. Deploy with _worker.js.'})); if(!r.ok||d.error)throw Error(d.error||'Request failed'); return d; };
-const changed=()=>boxes.filter(b=>b.c.checked!==b.was);
-function refresh(){ const n=changed().length; $('count').textContent=n?n+' unsaved change'+(n>1?'s':''):'No changes'; $('save').disabled=$('cancel').disabled=busy||!n; boxes.forEach(b=>b.c.disabled=busy); }
+const val=b=>JSON.stringify([b.v.checked,b.l.checked,b.h.value]);
+const changed=()=>boxes.filter(b=>val(b)!==b.was);
+function refresh(){ const n=changed().length; $('count').textContent=n?n+' unsaved change'+(n>1?'s':''):'No changes'; $('save').disabled=$('cancel').disabled=busy||!n; boxes.forEach(b=>{b.v.disabled=b.l.disabled=busy;b.h.disabled=busy||!b.l.checked;}); }
 $('login').onsubmit=async e=>{ e.preventDefault(); $('msg').textContent='Loading…';
-  try{ const off=(await api({})).hidden, mx=$('game').contentWindow.mxList;
+  try{ const d=await api({}), off=d.hidden, lk=d.locked, mx=$('game').contentWindow.mxList;
     if(!mx)throw Error('Wait for the game to load, then tap Open again.');
-    $('list').textContent=''; boxes=[]; let sec, card;
+    $('list').textContent=''; boxes=[]; const cards={};
     for(const [id,name,s] of mx()){
-      if(s!==sec){ card=document.createElement('section'); card.className='card'; const h=document.createElement('h3'); h.textContent=sec=s; card.append(h); $('list').append(card); }
-      const l=document.createElement('label'), t=document.createElement('span'), c=document.createElement('input');
-      t.textContent=name; c.type='checkbox'; c.checked=!off.includes(id); c.onchange=()=>{ $('msg').textContent=''; refresh(); }; l.append(t,c); card.append(l); boxes.push({id,c,was:c.checked}); }
+      let card=cards[s]; if(!card){ card=cards[s]=document.createElement('section'); card.className='card'; const h=document.createElement('h3'); h.textContent=s; card.append(h); $('list').append(card); }
+      const row=document.createElement('div'); row.innerHTML='<b></b><label>Fully Show<input type="checkbox"></label><label>Lock with Hint<input type="checkbox"></label><input type="text" class="hint" maxlength="200" placeholder="This will unlock today at 7 PM">';
+      row.querySelector('b').textContent=name; card.append(row);
+      const [v,l,h]=row.querySelectorAll('input'), b={id,v,l,h}; v.checked=!off.includes(id)&&!(id in lk); l.checked=id in lk; h.value=lk[id]||''; b.was=val(b);
+      v.onchange=()=>{ if(v.checked){l.checked=false;h.value='';} refresh(); }; l.onchange=()=>{ if(l.checked)v.checked=false; refresh(); }; h.oninput=refresh; boxes.push(b); }
     $('msg').textContent=''; $('login').hidden=true; $('bar').hidden=false; refresh();
   }catch(e){ $('msg').textContent=e.message; } };
-$('cancel').onclick=()=>{ boxes.forEach(b=>b.c.checked=b.was); $('msg').textContent='Changes discarded.'; refresh(); };
+$('cancel').onclick=()=>{ boxes.forEach(b=>{[b.v.checked,b.l.checked,b.h.value]=JSON.parse(b.was);}); $('msg').textContent='Changes discarded.'; refresh(); };
 $('save').onclick=async()=>{ busy=true; refresh(); $('msg').textContent='Saving…';
-  try{ for(const b of changed()){ await api({mission:b.id,on:b.c.checked}); b.was=b.c.checked; } $('msg').textContent='Saved.'; }
+  try{ for(const b of changed()){ await api({mission:b.id,visible:b.v.checked,locked:b.l.checked,hint:b.h.value}); b.was=val(b); } $('msg').textContent='Saved.'; }
   catch(e){ $('msg').textContent='Not everything saved: '+e.message; }
   busy=false; refresh(); };
 onbeforeunload=e=>{ if(changed().length)e.preventDefault(); };
