@@ -1508,9 +1508,12 @@ function makeHerc(){
 }
 const jet = {kids:[...plane.children], parts:plane.userData.parts, beacon:plane.userData.beacon, eye:[0, 1.3, -17]}, crafts = {jet, herc:null};
 let craft = 'jet';
-function useCraft(k){
+function liveryKey(id,k){ const key='xm_'+id; if(!SPEC[key]){ const ids=[...MISSIONS.keys()], i=Math.max(0,ids.indexOf(id)), h=Math.round(i*137.5)%360, l=[47,31,62][i%3];
+    SPEC[key]=Object.assign({},SPEC[k]||{body:'#f6f6f2',n:2,label:'MAYDAY X'},{body:'hsl('+h+',72%,'+l+'%)',belly:'hsl('+h+',55%,'+(l-14)+'%)',tail:'hsl('+((h+165)%360)+',80%,45%)',line:i%2?'#ffd23f':'#ffffff',text:l>55?'#101820':'#ffffff'}); }
+  return key; }
+function useCraft(k){ const m=S.F&&S.F.mission; const med=k==='xamb'; if(m&&k!=='herc') k=liveryKey(m.id,k);
   if (k === 'herc' && !crafts.herc){ const h = makeHerc(); plane.add(h); crafts.herc = {kids:[h], parts:h.userData.parts, beacon:h.userData.beacon, eye:[0, .75, -12.4], props:h.userData.props, repaint:h.userData.repaint}; }
-  if (k[0] === 'x' && !crafts[k]){ const h = makePlane(SPEC[k]); plane.add(h); crafts[k] = {kids:[h], parts:h.userData.parts, beacon:h.userData.beacon, eye:crafts.jet.eye, props:h.userData.props}; if(k==='xamb') medKit(h); }
+  if (k[0] === 'x' && !crafts[k]){ const h = makePlane(SPEC[k]); plane.add(h); crafts[k] = {kids:[h], parts:h.userData.parts, beacon:h.userData.beacon, eye:crafts.jet.eye, props:h.userData.props}; if(med) medKit(h); }
   if (k === craft) return; const old = crafts[craft], now = crafts[k]; clearWreck(); old.wreck = {set:wreck.set, mats:wreck.mats, kids:[...wreck.group.children]}; for (const o of old.wreck.kids) wreck.group.remove(o);
   wreck.set = now.wreck ? now.wreck.set : null; wreck.mats = now.wreck ? now.wreck.mats : null; if (now.wreck) for (const o of now.wreck.kids) wreck.group.add(o);
   for (const o of old.kids) o.visible = false; for (const o of now.kids) o.visible = true;
@@ -2915,7 +2918,7 @@ function mapLand(c,F,k){ // what is really around the plane: ground, water, town
 }
 function drawMap(){
   const F=S.F, fly=!!F&&S.mode==='fly';
-  for(const g of gates) g.visible=fly&&!S.ground&&F.wx!=='fog'&&g.position.z<S.z-100;
+  for(const g of gates) g.visible=false;
   if(!fly||$('hud').hidden) return;
   $('hVs').style.color=S.vy*196.85<-900?'#ffae2b':'';
   const c=$('map').getContext('2d'), L=F.a.len, k=Math.min(.12,100/Math.max(200,Math.hypot(S.x,S.z)));
@@ -3395,17 +3398,41 @@ function roadSlab(w,col,wd,len,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeome
 function bareGround(w){ w.traverse(o=>{ if(o.isPoints||(o.material&&(o.material.polygonOffset||(o.material.transparent&&o.material.map&&o.geometry.type==='PlaneGeometry')))) o.visible=false; }); }
 function board(w,x,y,z,bw,bh,bg,text){ const c=document.createElement('canvas'); c.width=512; c.height=96; const g=c.getContext('2d'); g.fillStyle=bg; g.fillRect(0,0,512,96); g.strokeStyle='#fff'; g.lineWidth=5; g.strokeRect(6,6,500,84); g.fillStyle='#fff'; g.font='700 44px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,256,50,480);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(bw,bh),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide})); m.position.set(x,y,z); w.add(m); }
-function beachDeco(w){ const F=S.F, L=1700; F.a.c='BEACH'; F.a.rw=''; bareGround(w); const K=mxKit(), cols=['#e63946','#1f77c9','#ffb703','#2a9d8f'];
-  roadSlab(w,'#dcc48e',80,L+900,10,.16,-L/2+200);        // sand
-  roadSlab(w,'#b79a66',6,L+900,-27,.18,-L/2+200);        // wet sand
-  roadSlab(w,'#1583a8',900,L+1500,-480,.15,-L/2+200);     // sea
-  for(let z=400;z>-L-300;z-=17){ K.box('#ffffff',1.6,.01,11,-31-Math.sin(z*.07)*2,.22,z); K.box('#dff4fa',.8,.01,9,-40-Math.sin(z*.05)*4,.22,z-6); }
-  for(let z=250;z>-L;z-=31){ const x=34+(z*7%9); K.cyl('#8a6a45',.3,.5,9,x,4.5,z,'rubber'); for(let i=0;i<6;i++){const a=i*1.047; K.ball('#2f7d3a',2.6,.25,.7,x+Math.cos(a)*2,9.2,z+Math.sin(a)*2,'rubber');} }
-  for(let z=100,i=0;z>-L;z-=47,i++){ const x=27+i%3*2; K.cyl('#dddddd',.08,.08,2.4,x,1.2,z,'metal'); K.ball(cols[i%4],1.8,.5,1.8,x,2.5,z); K.box(cols[(i+1)%4],1,.15,2.2,x+2,.35,z); }
-  for(let z=-80;z>-L;z-=260){ K.box(cols[(z/-80|0)%4],7,3.5,8,48,1.9,z); K.box('#7a4a2b',8.5,.5,9.5,48,3.9,z); }
-  for(let z=0;z>-L;z-=40) for(const x of[-23.5,23.5]){ K.cyl('#ffffff',.08,.08,1.4,x,.7,z); K.box('#ff3b30',.9,.5,.06,x+.45,1.3,z); } // landing flags
-  for(let x=-21;x<=21;x+=5) K.ball('#6f6a63',3,2.2,2.6,x,1,-L-6,'rubber'); // rocks at the end
-  K.build(w); }
+function beachDeco(w){ const F=S.F, L=1700; F.a.c='BEACH'; F.a.rw=''; bareGround(w); const K=mxKit(), r=mulberry(77), pick=a=>a[r()*a.length|0];
+  const cloth=['#e63946','#1f77c9','#ffb703','#2a9d8f','#ff5d8f','#7b2cbf','#f4f6f8','#ff7b00'], skin=['#c98e66','#a86f4c','#e0ac84','#8d5a3b'];
+  const ball=(c,rx,ry,rz,x,y,z,k)=>{ const g=new THREE.SphereGeometry(1,8,6); g.scale(rx,ry,rz); K.add(g,c,k||'rubber',x,y,z); };
+  const cyl=(c,a,b,h,x,y,z,rx,ry,rz)=>K.add(new THREE.CylinderGeometry(a,b,h,7),c,'rubber',x,y,z,rx,ry,rz);
+  const cv=document.createElement('canvas'); cv.width=cv.height=256; const g=cv.getContext('2d'); g.fillStyle='#e6cd94'; g.fillRect(0,0,256,256);
+  for(let i=0;i<5200;i++){ g.fillStyle=pick(['#f3dfae','#d6b877','#caa968','#fbeabf','#dcc188']); g.fillRect(r()*256,r()*256,1+r()*2,1+r()*2); }
+  for(let i=0;i<14;i++){ g.fillStyle='rgba(150,115,60,.18)'; g.beginPath(); g.ellipse(r()*256,r()*256,6+r()*22,2+r()*5,r()*.4,0,7); g.fill(); }
+  const tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(5,130); tx.encoding=THREE.sRGBEncoding;
+  const sand=new THREE.Mesh(new THREE.PlaneGeometry(100,L+900),new THREE.MeshStandardMaterial({map:tx,roughness:1})); sand.rotation.x=-Math.PI/2; sand.position.set(20,.34,-L/2+200); w.add(sand);
+  roadSlab(w,'#b89660',5,L+900,-31,.18,-L/2+200); roadSlab(w,'#5fc4c0',20,L+900,-43,.17,-L/2+200); roadSlab(w,'#2a9cb4',40,L+900,-73,.16,-L/2+200); roadSlab(w,'#11678f',900,L+1500,-540,.15,-L/2+200);
+  roadSlab(w,'#4f8a3c',260,L+900,200,.15,-L/2+200);
+  F.surf=[[-34,1.8],[-42,1.3],[-52,1]].map(([x,wd],n)=>{ const B=mxKit(); for(let z=380;z>-L-200;z-=13) B.box('#ffffff',wd*(.6+r()),.02,8+r()*6,Math.sin(z*.06+n)*2.2,0,z); const q=new THREE.Group(); B.build(q); q.position.set(x,.24,0); w.add(q); return {q,x,n}; });
+  // sunbathers, swimmers and walkers, all clear of the landing strip
+  const person=(B,x,z,lie)=>{ const c=pick(cloth), sk=pick(skin); const b=(col,a,h,d,px,py,pz)=>B.box(col,a*1.5,h*1.4,d*1.5,x+(px-x)*1.5,py*1.4,z+(pz-z)*1.5);
+    if(lie){ b(c,1.6,.06,3,x,.4,z); b(sk,.7,.35,1.9,x,.5,z); b(pick(cloth),.75,.4,.6,x,.51,z); b(sk,.5,.45,.5,x,.55,z-1.25); }
+    else { for(const e of[-.22,.22]) b(sk,.26,1,.26,x+e,.7,z); b(c,.8,1,.45,x,1.65,z); for(const e of[-.55,.55]) b(sk,.18,.9,.18,x+e,1.7,z); b(sk,.5,.5,.5,x,2.45,z); b('#2b1d14',.54,.2,.54,x,2.75,z); } };
+  for(let i=0;i<190;i++){ const x=27+r()*20, z=250-r()*(L+250); person(K,x,z,r()<.35); }
+  for(let i=0;i<70;i++){ const z=200-r()*L, x=-34-r()*18; ball(pick(skin),.35,.38,.35,x,.75,z); ball(pick(cloth),.55,.3,.4,x,.35,z); }
+  for(let z=120,i=0;z>-L;z-=24,i++){ const x=30+r()*14, c=cloth[i%8]; cyl('#eeeeee',.09,.09,3.4,x,1.7,z); K.add(new THREE.ConeGeometry(2.6,1.1,10),c,'paint',x,3.7,z); K.box(cloth[(i+3)%8],1.4,.14,2.8,x+2.4,.44,z+1); }
+  for(let z=300;z>-L-200;z-=21){ const x=50+r()*16, h=8+r()*5, lean=(r()-.5)*.3; cyl('#8a6a45',.3,.55,h,x,h/2,z,0,0,lean); const tx2=x-Math.sin(lean)*h/2;
+    for(let i=0;i<7;i++){ const a=i*.9, q=new THREE.SphereGeometry(1,8,5); q.scale(3.4,.18,.75); q.rotateZ(-.28); q.translate(2.8,0,0); q.rotateY(a); K.add(q,pick(['#2f7d3a','#3d9447','#276b30']),'rubber',tx2,h+.3,z); } ball('#6b4a24',.6,.6,.6,tx2,h,z); }
+  for(let z=-40;z>-L;z-=170){ const c=pick(cloth); K.box('#f2e3c6',9,4,11,74,2,z); K.add(new THREE.ConeGeometry(8.6,3,4),c,'paint',74,5.5,z,0,.785,0); K.box('#7a4a2b',.2,2.6,2.4,69.4,1.3,z);
+    for(const dx of[-1.4,1.4])for(const dz of[-1.4,1.4]) cyl('#a67c52',.16,.16,4,28+dx,2,z-80+dz); K.box('#ffffff',3.8,2.4,3.8,28,5,z-80); K.box('#e63946',4.6,.4,4.6,28,6.4,z-80); person(K,27,z-77,false); }
+  for(let i=0;i<14;i++){ const x=-70-r()*90, z=150-r()*L; K.box(pick(cloth),2.4,1,7,x,.8,z); cyl('#dddddd',.1,.1,6,x,4,z); K.box('#ffffff',.08,3.6,2.4,x,4.4,z+1.3); }
+  for(let z=0;z>-L;z-=40) for(const x of[-23.5,23.5]){ cyl('#ffffff',.1,.1,1.8,x,.9,z); K.box('#ff3b30',1.1,.6,.08,x+.55,1.6,z); }
+  for(let x=-21;x<=21;x+=4) ball('#6f6a63',2+r(),2+r(),2.4,x,1,-L-6);
+  K.build(w);
+  // things left on the strip: steer round them
+  F.blocks=[[-5,-520,'boat'],[5,-800,'jeep'],[-5,-1080,'boat']].map(([x,z,kind])=>{ const B=mxKit();
+    if(kind==='boat'){ B.box('#1f5fbf',3,1.2,8,0,.9,0); B.box('#f4f6f8',3.1,.3,8.1,0,1.6,0); B.box('#c8102e',1.8,1.2,2.4,0,2.2,1); B.cyl('#dddddd',.12,.12,5,0,4,-1); }
+    else { B.box('#ffb703',2.8,1,5,0,1.3,0); B.box('#14324a',2.4,.9,2,0,2.2,.2); B.box('#d62828',2.6,.3,2.4,0,2.8,.2); for(const a of[-1.5,1.5])for(const b of[-1.7,1.7]) B.cyl('#15171a',.7,.7,.5,a,.7,b,'rubber',0,0,1.57); }
+    for(const a of[-2.6,2.6]){ B.cyl('#ff6a00',.05,.6,1.4,a,.9,5.5); B.box('#ffffff',.5,.25,.5,a,1,5.5); }
+    const q=new THREE.Group(); B.build(q); q.position.set(x,0,z); q.scale.setScalar(1.25); w.add(q); return {x,z}; });
+  // people near the strip run further away as the plane comes in
+  F.runners=[]; for(let i=0;i<22;i++){ const B=mxKit(); for(let j=0;j<3;j++) person(B,r()*2.4,j*1.6,false); const q=new THREE.Group(); B.build(q); const x=25+r()*3, z=-60-i*66; q.position.set(x,0,z); w.add(q); F.runners.push({q,x,z}); } }
 function highwayDeco(w){ const F=S.F, L=1800; F.a.c='HIGHWAY'; F.a.rw=''; const K=mxKit(), cols=['#c8102e','#1f5fbf','#f5c400','#f4f6f8','#2f8f5b','#30343a'];
   roadSlab(w,'#55585e',44,L+700,0,.16,-L/2+200);
   for(let z=380;z>-L;z-=20)for(const x of[-5.5,5.5])K.box('#ffffff',.6,.01,9,x,.2,z);
@@ -3434,11 +3461,11 @@ function highwayDeco(w){ const F=S.F, L=1800; F.a.c='HIGHWAY'; F.a.rw=''; const 
   for(let i=0;i<14;i++) add(i%4===3?'truck':'car',i%2?17:-17,250-i*95,14+i%3);   // outer lanes keep driving
   for(let i=0;i<10;i++) add(i%3===2?'bus':'car',i%2?-36:-44,150-i*140,-20);      // oncoming traffic
   for(let i=0;i<5;i++) add(i===2?'bus':'car',(i%3-1)*3,-180-i*190,12,{pull:i%2?1:-1}); // in your way: they swerve aside
-  add('truck',-10.5,-470,0); add('truck',10.5,-680,0); // broken down, they do not move
+  add('truck',-10.5,-470,0); add('truck',10.5,-680,0); add('truck',-5.5,-880,0); add('truck',5.5,-1120,0); // broken down, they do not move
   F.traffic.forEach(c=>c.g.position.set(c.x,0,c.z)); }
 let mxHit=null, mxSec=0;
 const clockEl=document.createElement('div'); clockEl.hidden=true;
-clockEl.style.cssText='position:fixed;left:50%;top:43%;transform:translateX(-50%);z-index:5;pointer-events:none;font:700 38px "Barlow Condensed",sans-serif;color:#fff;background:#0b1620cc;border:2px solid #5fd0ff;border-radius:12px;padding:2px 18px';
+clockEl.style.cssText='position:fixed;left:8px;top:43%;z-index:5;pointer-events:none;font:700 38px "Barlow Condensed",sans-serif;color:#fff;background:#0b1620cc;border:2px solid #5fd0ff;border-radius:12px;padding:2px 18px';
 document.body.appendChild(clockEl);
 setInterval(()=>{ const F=S.F, on=S.mode==='fly'&&F&&F.kind; clockEl.hidden=!(on&&F.kind==='sixty'&&!$('hud').hidden);
   if(!F||!F.kind) return;
@@ -3451,14 +3478,17 @@ setInterval(()=>{ const F=S.F, on=S.mode==='fly'&&F&&F.kind; clockEl.hidden=!(on
       if(S.y<11&&Math.abs(S.z-140)<5) return crash('Hit the highway sign bridge');
       if(mxHit!==tape.log){ mxHit=tape.log; radio('captain','Both engines are gone. We are putting her down on the highway.'); }
       mxSec=t; } }
+  if(F.kind==='beach'&&F.surf){ const t=performance.now()/1000; for(const f of F.surf) f.q.position.x=f.x+Math.sin(t*.9+f.n*2)*3.2;
+    for(const p of F.runners){ const near=S.mode==='fly'&&S.y<90&&S.z-p.z<420&&S.z-p.z>-60; p.q.position.x+=((near?p.x+13:p.x)-p.q.position.x)*.05; p.q.position.y=near&&p.q.position.x<p.x+12?Math.abs(Math.sin(t*11+p.z))*.35:0; }
+    if(S.mode==='fly'&&S.y<3.5) for(const o of F.blocks) if(Math.abs(S.x-o.x)<3.8&&Math.abs(S.z-o.z)<14) return crash('Hit a '+(o.x>0?'jeep':'boat')+' left on the beach'); }
   if(F.kind==='sixty'&&on){ const left=Math.max(0,60-S.t), n=Math.ceil(left);
-    clockEl.textContent='⏱ '+left.toFixed(1); clockEl.style.color=clockEl.style.borderColor=left<10?'#ff5a4f':left<20?'#ffc440':'#fff';
+    clockEl.textContent='⏱ '+left.toFixed(1); const hot=left<=5&&S.V>.5; clockEl.style.background=hot?'#d4141c':'#0b1620cc'; clockEl.style.borderColor=hot?'#fff':'#5fd0ff'; clockEl.style.color='#fff';
     if(mxHit!==tape.log){ mxHit=tape.log; mxSec=0; radio('atc','You have sixty seconds to land. The clock is running.'); }
     if(left<=0) return crash('Time is up: 60 seconds are over');
     if(n<=10&&n!==mxSec){ mxSec=n; say(n+'','bad',.8); } } },33);
-add3('Special landings','Highway Landing','National highway, no airport in reach','Your aircraft has lost engine power. The nearest airport is too far away. Below you is a busy highway full of cars and trucks. You have just one chance to bring your aircraft down safely and stop before the road ends.','Glide in over the sign bridge, dodge the broken down trucks and stop before the road ends.','',special('highway',903,{len:1800,name:'One chance',goal:'Stop within 100 m of the line, clear of all traffic',ok:R=>Math.abs(R.err)<=100,f:{stop:1400,dead:true,noPapi:true,deco:highwayDeco,kind:'highway',hard:true,ws:5,gust:2}}));
-add3('Special landings','Beach Landing','Open coastline, sea on your left','Bad weather has closed every airport. The only long, flat ground in sight is a beach. Bring her down on the sand, keep out of the sea and stop before the rocks.','Land on the sand between the flags and stop near the line.','',special('beach',905,{len:1700,name:'Sand landing',goal:'Stop within 100 m of the line, softer than 350 fpm',ok:R=>Math.abs(R.err)<=100&&R.td.fpm<350,f:{stop:1350,weak:.85,noPapi:true,deco:beachDeco,kind:'beach',hard:true,ws:8,gust:3}}));
-add3('Special landings','60 Second Landing','Race against the clock','The runway is right ahead, but you have only 60 seconds to land safely. No time to waste. No room for mistakes.','Land and come to a full stop before the clock reaches zero.','',special('sixty',904,{len:1500,name:'Beat the clock',goal:'Stop in 60 seconds, touching down softer than 350 fpm',ok:R=>R.td.fpm<350,f:{stop:1350,from:2000,kind:'sixty'}}));
+add3('Special landings','Highway Landing','National highway, no airport in reach','Your aircraft has lost engine power. The nearest airport is too far away. Below you is a busy highway full of cars and trucks. You have just one chance to bring your aircraft down safely and stop before the road ends.','Glide in over the sign bridge, dodge the broken down trucks and stop before the road ends.','',special('highway',903,{len:1800,name:'One chance',goal:'Stop within 60 m of the line, clear of all traffic',ok:R=>Math.abs(R.err)<=60,f:{stop:1400,dead:true,noPapi:true,deco:highwayDeco,kind:'highway',hard:true,ws:10,gust:4}}));
+add3('Special landings','Beach Landing','Open coastline, sea on your left','Bad weather has closed every airport. The only long, flat ground in sight is a beach. Bring her down on the sand, keep out of the sea and stop before the rocks.','Land between the flags, weave past the boats and the jeep, and stop near the line.','',special('beach',905,{len:1700,name:'Sand landing',goal:'Stop within 60 m of the line, softer than 350 fpm',ok:R=>Math.abs(R.err)<=60&&R.td.fpm<350,f:{stop:1350,weak:.78,noPapi:true,deco:beachDeco,kind:'beach',hard:true,ws:13,gust:6}}));
+add3('Special landings','60 Second Landing','Race against the clock','The runway is right ahead, but you have only 60 seconds to land safely. No time to waste. No room for mistakes.','Land and come to a full stop before the clock reaches zero.','',special('sixty',904,{len:1500,name:'Beat the clock',goal:'Stop in 60 seconds, touching down softer than 350 fpm',ok:R=>R.td.fpm<350,f:{stop:1350,from:2450,kind:'sixty',hard:true,ws:24,gust:10}}));
 let lastTick=0;
 setInterval(()=>{ const F=S.F; if(S.mode!=='fly'||!F||F.scene!=='r')return; const ax=Math.abs(S.x);
   if(Math.abs(S.z-260)<7&&S.y<27&&ax<19) return crash('Hit the India Gate tower');
@@ -3522,7 +3552,7 @@ const shade=(()=>{const c=document.createElement('canvas');c.width=c.height=256;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(44,44).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.renderOrder=2;scene.add(m);return m;})();
 const MB=(w,c,x,y,z,a,b,d,glowing)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,d),new THREE.MeshStandardMaterial({color:C(c),roughness:.55,metalness:.2}));m.position.set(x,y,z);if(glowing){m.material.emissive=C(c);}w.add(m);return m;};
 function mxScenery(F){
-  MX_.strobes=[]; if(F.a.ship||F.scene) return; const L=F.a.len,r=mulberry(F.seed+31);
+  MX_.strobes=[]; if(F.a.ship||F.scene||F.kind==='beach'||F.kind==='highway') return; const L=F.a.len,r=mulberry(F.seed+31);
   if(!F.dark) for(let i=0;i<14;i++){const g=glow([[0,1.4,330+i*42,'#ffffff',5,1]]);world.add(g);MX_.strobes.push(g);}
   if(!F.river){ // rubber, wear and patched asphalt over the runway, plus apron floodlights
     const c=document.createElement('canvas');c.width=128;c.height=1024;const g=c.getContext('2d');
@@ -3628,8 +3658,12 @@ function mxRescue(G,cx,y,cz,water){
 const gateGeo=(()=>{const P=[];for(const x of [-1,1])for(const y of [-1,1])for(const [w,h,cx,cy] of [[12,1.4,x*24,y*16],[1.4,9,x*30,y*11.5]]){const q=new THREE.PlaneGeometry(w,h).toNonIndexed();q.translate(cx,cy,0);P.push(...q.attributes.position.array);}
   return new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3));})();
 const gateSet=new THREE.Group();scene.add(gateSet);
-function makeGates(){ gateSet.clear(); if(S.F.noPapi||S.z<600||S.y<40)return;
-  for(const f of [.78,.6,.44,.3,.18]){const g=new THREE.Mesh(gateGeo,new THREE.MeshBasicMaterial({color:0x5dffa0,side:THREE.DoubleSide,transparent:true,opacity:.9,depthTest:false,fog:false,toneMapped:false}));g.position.set(0,S.y*f,S.z*f);g.scale.setScalar(1.5);gateSet.add(g);} }
+const GATE_Z=[2450,2350,2000,1600,1250,950,700,450,200,0];
+for(const z of GATE_Z){const g=new THREE.Mesh(gateGeo,new THREE.MeshBasicMaterial({color:0x5dffa0,side:THREE.DoubleSide,transparent:true,opacity:.85,depthTest:false,fog:false,toneMapped:false}));g.position.z=z;g.scale.setScalar(1.5);g.renderOrder=9;gateSet.add(g);}
+function updateGates(){ const F=S.F; gateSet.visible=!!F&&S.mode==='fly'&&slopeOn&&!F.to&&!S.ground&&F.scene!=='h'; if(!gateSet.visible)return;
+  const t=Math.tan((F.dead?6.3:3)*DEG), aim=F.aim||(F.dead?420:300);
+  for(const g of gateSet.children){ const z=g.position.z, y=t*(z+aim)+(F.a.ship?4:0); g.position.y=y; g.visible=z<S.z-80&&z<(F.from||(F.dead?1700:1500))+600;
+    g.material.color.set(Math.abs(S.x)<45&&Math.abs(S.y-(t*(S.z+aim)))<30?0x5dffa0:0xffb02e); } }
 function mxSharpen(){const an=renderer.capabilities.getMaxAnisotropy();waveTex.anisotropy=an;waveTex.needsUpdate=true;
   world.traverse(o=>{const m=o.material;if(m&&m.map){m.map.anisotropy=an;m.map.needsUpdate=true;}
     if(m&&(m.normalMap===waveTex||m.userData.water)){ // two wave layers moving against each other: no more tiled stripes
@@ -3656,7 +3690,7 @@ function mxTick(){
   }
   const fly=S.mode==='fly';
   if(fly&&!MX_.flying){ const f=S.F; setTimeout(()=>{ if(S.mode==='fly'&&S.F===f) radio('atc',f.to?'Cleared for take off. Emergency services are standing by.':'Cleared to land. Emergency services are standing by.'); },3000); }
-  if(fly&&!MX_.flying)makeGates(); gateSet.visible=fly&&slopeOn; if(fly)for(const g of gateSet.children)if(S.z<=g.position.z&&!g.userData.done){g.userData.done=true;g.material.color.set(Math.abs(S.x)<45&&Math.abs(S.y-g.position.y)<27?0xffd24a:0xff5a4d);g.material.opacity=.3;} MX_.flying=fly; if(fly&&$('mm').hidden)$('mm').hidden=false; if(!fly) $('pause').hidden=true;
+  updateGates(); MX_.flying=fly; if(fly&&$('mm').hidden)$('mm').hidden=false; if(!fly) $('pause').hidden=true;
   shade.visible=!!S.F&&plane.visible&&S.y<250; shade.position.set(plane.position.x,.7,plane.position.z); shade.rotation.y=plane.rotation.y; shade.material.opacity=.55*(1-clamp(S.y/250,0,1));
 }
 document.querySelector('#hud .chip').addEventListener('click',()=>{$('pause').hidden=!$('pause').hidden;});
