@@ -398,21 +398,7 @@ details ol{margin:6px 0 0;padding-left:20px}
 <div class="nav"><button type="button" id="prev" aria-label="Previous mission">‹</button><select id="pick" aria-label="Choose a mission"></select><button type="button" id="next" aria-label="Next mission">›</button></div>
 <div class="info"><h1 id="mApt"></h1><div id="mSub"></div><p id="mGoal"></p><div id="mBest"></div></div>
 <div class="go"><button id="fly">Hear the story</button><button id="mBoard" type="button" class="ghost" hidden>Leaderboard</button></div>
-<details>
-      <summary>Controls &amp; help</summary><div id="sides" role="group" aria-label="Joystick side"><button id="sideL" type="button"><i></i>Joystick left</button><button id="sideR" type="button">Joystick right<i></i></button></div>
-    
-      <ol>
-        <li>You start left or right of the runway. Turn towards it, then straighten up.</li>
-        <li>Pull the stick down to lift the nose, push it up to lower it. Left and right bank the plane.</li>
-        <li>Throttle is on the side opposite the joystick. Hold about 135–145 kt.</li>
-        <li>Drag any empty part of the screen to look around the plane.</li>
-        <li>Two white and two red lights at the top mean you're on the right slope.</li>
-        <li>Just above the runway, gently pull down to lift the nose.</li>
-        <li>Joystick on the wrong side? Swap it under Controls &amp; help. Throttle and brake move across.</li>
-        <li>Once down, throttle to zero, hold <b>Brake</b>, and stop the nose on the <span class="mag">red line</span>.</li>
-      </ol>
-      Score out of 1000: touchdown 280, stop 240, challenge 200, centreline 160, landing zone 120. A crash scores 0. Keyboard: arrows, W/S throttle, Space brake, C view, R restart. Controller (PlayStation, Xbox and others): left stick flies, right stick looks around, R2 or RT more throttle, L2 or LT less, ✕ or A brake, △ or Y view, Options or Menu restart. New airport and challenge every day; runway data is approximate.
-    </details></div>
+<div id="ctlRow"><div id="sides" role="group" aria-label="Joystick side"><button id="sideL" type="button"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><path d="M20 4l3 4h-6zM20 36l-3-4h6zM4 20l4-3v6zM36 20l-4 3v-6z" fill="currentColor" opacity=".6"/><circle cx="20" cy="20" r="9" fill="currentColor"/><circle cx="17" cy="17" r="3" fill="#fff" opacity=".7"/></svg><span>Joystick<br>left</span></button><button id="sideR" type="button"><span>Joystick<br>right</span><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><path d="M20 4l3 4h-6zM20 36l-3-4h6zM4 20l4-3v6zM36 20l-4 3v-6z" fill="currentColor" opacity=".6"/><circle cx="20" cy="20" r="9" fill="currentColor"/><circle cx="17" cy="17" r="3" fill="#fff" opacity=".7"/></svg></button></div><button id="howBtn" type="button" aria-haspopup="dialog"><b>?</b><span>How to play</span></button></div></div>
 
 <div hidden><span id="mTop"></span><span id="mDate"></span><b id="mCh"></b><div id="mAce"></div><div id="mPad"></div></div>
 </section>
@@ -2556,7 +2542,7 @@ async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'fl
   $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bList').textContent = 'Loading…';
   const nm = store.get('pilot-name') || 'You';
   if (boardTab === 'today' || boardTab === 'yesterday'){
-    const when = boardTab; $('bDay').textContent = when === 'today' ? 'Today' : 'Yesterday'; $('bTitle').textContent = m.menu.title + ' leaderboard'; $('bNums').innerHTML = '';
+    const when = boardTab; $('bDay').textContent = when === 'today' ? 'Today · ' + new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}) : 'Yesterday'; $('bTitle').textContent = m.menu.title + ' leaderboard'; $('bNums').innerHTML = '';
     let d = null; try { d = await online.rpc('mx_mission_board', {p_player:online.me(), p_mission:m.id, p_when:when}); } catch(e){}
     if (boardTab !== when || boardMission !== m) return;
     if (d && d.stats) statCells(d.stats);
@@ -2894,7 +2880,32 @@ $('full').addEventListener('click',fsToggle);
 { const x=document.createElement('button'); x.id='fsx'; x.type='button'; x.textContent='✕ Exit full screen'; x.hidden=true; x.addEventListener('click',fsToggle); document.body.appendChild(x);
   setInterval(()=>{ const on=!!fsOn(); x.hidden=!on||!$('hud').hidden; const f=$('full'), t=on?'✕':'⛶'; if(f.textContent!==t){ f.textContent=t; f.setAttribute('aria-label',on?'Exit full screen':'Full screen'); } },300); }
 $('mHide').addEventListener('click',()=>{ const d=document.querySelector('#menu .dock'); d.hidden=!d.hidden; });
-$('mHelp').addEventListener('click',()=>{ const d=document.querySelector('#menu .dock'); d.hidden=false; const h=d.querySelector('details'); h.open=!h.open; h.scrollIntoView(); });
+function showHow(){ const F=S.F; if(!F)return; const t=[], m=F.mission;
+  const goal=(F.ch&&F.ch.goal)||(m&&m.menu.goal)||'';
+  if(F.to) t.push('Push the throttle to full.','Keep the plane straight on the runway.','When you have speed, gently pull the stick down to lift off.','After lift off, keep climbing with the wings level and follow the warnings on screen.');
+  else {
+    if(F.dead) t.push('Your engines are gone, so you are gliding. Throttle will not help.','Do not pull up too early, or you will lose speed and fall short.');
+    else t.push('Hold about 135–145 kt with the throttle.');
+    if(F.a.ship) t.push('The deck is short and moving. Come in slow and touch down near the start of it.');
+    else if(F.scene==='h') t.push('Land on the hospital terrace. Touch down very gently.');
+    else if(F.scene==='r') t.push('Fly over India Gate, then stay between the light poles and barricades.');
+    else if(F.kind==='highway') t.push('Stay in the middle of the road, clear of the traffic.','Brake hard and stop before the road ends.');
+    else if(F.kind==='beach') t.push('Stay on the flat sand, with the sea on your left.');
+    else if(F.river) t.push('Line up with the middle of the river and keep the wings level.');
+    else t.push('Turn towards the runway, then straighten up along the centre line.');
+    if(F.box) t.push('Park the whole plane inside the red box.');
+    if(/60 ?sec/i.test(m?m.menu.title:'')) t.push('Watch the clock. Stop within 60 seconds, so do not waste time turning.');
+    if(F.wx==='fog') t.push('Thick fog: trust the instruments and the glide slope.');
+    t.push('Just above the ground, gently pull the stick down to lift the nose.','After touchdown, cut the throttle and hold Brake.');
+  }
+  const d=document.createElement('dialog'); d.id='how';
+  d.innerHTML='<h3></h3><p class="hg"><small>YOUR GOAL</small><span></span></p><ol></ol><p class="hc"><b>Controls:</b> pull the stick down to raise the nose, push up to lower it, left and right to bank. Drag empty screen to look around.</p><p class="hc">Score out of 1000: touchdown 280, stop 240, challenge 200, centreline 160, landing zone 120.</p><p class="hc">Keyboard: arrows, W/S throttle, Space brake, C view, R restart. Controller: left stick flies, right stick looks, triggers set throttle.</p><button type="button">Got it</button>';
+  d.querySelector('h3').textContent=(m&&m.menu.title)||'How to play'; d.querySelector('.hg span').textContent=goal;
+  d.querySelector('ol').append(...t.map(x=>Object.assign(document.createElement('li'),{textContent:x})));
+  d.querySelector('button').onclick=()=>d.close(); d.onclick=e=>{ if(e.target===d)d.close(); }; d.onclose=()=>d.remove();
+  document.body.append(d); d.showModal(); }
+$('howBtn').addEventListener('click',showHow);
+$('mHelp').addEventListener('click',showHow);
 function mapLand(c,F,k){ // what is really around the plane: ground, water, town, mountains
   const a=F.a, sea=a.ship, bio=a.bio, city=F.river||F.roof;
   c.fillStyle=sea?'#14598a':bio==='sand'?'#a8925e':bio==='rock'?'#6f6a55':city?'#5d6b55':'#466f3c'; c.fillRect(-130,-130,260,260);
@@ -3536,15 +3547,15 @@ function start(data){
     featured(d.featured); gift();
     const open=[...MISSIONS.values()].find(m=>!m.soon); if(!open)return;
     for(const t of $('tabs').children) t.hidden=![...MISSIONS.values()].some(m=>!m.hide&&(m.sec||'Real accidents')===t.textContent);
-    selectMission(S.F&&S.F.mission&&!S.F.mission.soon?S.F.mission.id:open.id); }).catch(()=>{});
+    selectMission(S.F&&S.F.mission&&!S.F.mission.soon?S.F.mission.id:open.id); gift(); }).catch(()=>{});
   // mystery gift card: progress comes only from scores earned by playing on this phone
-  const gift=()=>{ const open=[...MISSIONS.values()].filter(m=>!m.soon||store.get(m.storageKey)!=null), mine=open.map(m=>store.get(m.storageKey)).filter(v=>v!=null), pts=mine.reduce((a,v)=>a+(+v||0),0);
+  const gift=()=>{ if(!last)return; const open=[...MISSIONS.values()].filter(m=>!m.soon||store.get(m.storageKey)!=null), mine=open.map(m=>store.get(m.storageKey)).filter(v=>v!=null), pts=mine.reduce((a,v)=>a+(+v||0),0), live=open.filter(m=>!m.soon), done=live.filter(m=>store.get(m.storageKey)!=null).length;
     fetch('/api/mx_gift',{method:'POST',body:JSON.stringify({missions:open.map(m=>m.id),points:pts})}).then(r=>r.json()).then(d=>{
       let c=$('giftCard'); const g=d.gift||{}; if(!g.title||!g.date){ if(c)c.remove(); return; }
       if(!c){ c=document.createElement('div'); c.id='giftCard'; document.querySelector('#menu .mHead').after(c); }
       const day=new Date(g.date+'T23:59:59+05:30'), when=day.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}), top=Math.max(d.top||0,pts), gap=top-pts, pc=top?Math.round(pts/top*100):0, N=v=>v.toLocaleString('en-IN');
       window.giftDate=when;
-      c.innerHTML='<div class="gh"><span class="gi">🎁</span><div><b></b><small>'+mine.length+' / '+open.length+' Challenges</small></div><em>'+(Date.now()>day?'Closed':mine.length?'Rank #'+N(d.rank||1):'Not ranked')+'</em></div>'+
+      c.innerHTML='<div class="gh"><span class="gi">🎁</span><div><b></b><small>'+done+'/'+live.length+' Challenges completed</small></div><em>'+(Date.now()>day?'Closed':mine.length?'Rank #'+N(d.rank||1):'Not ranked')+'</em></div>'+
         '<div class="gb"><div><i style="width:'+pc+'%"></i></div><span>👑</span></div><div class="gf"><span>YOU: '+N(pts)+' pts</span><small>'+(!mine.length?'Play to get ranked':gap?N(gap)+' pts behind':'You lead')+'</small><span>TOP: '+N(top)+' pts</span></div>';
       c.querySelector('b').textContent=g.title+' • '+when; }).catch(()=>{}); };
   load(); setInterval(load,30000); setInterval(gift,30000); new MutationObserver(()=>{ if(!$('menu').hidden)gift(); }).observe($('menu'),{attributes:true,attributeFilter:['hidden']}); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)load(); });
@@ -3818,5 +3829,20 @@ html body:not(.flip):not(.ckpt) #hud #radar{right:auto!important;left:5px!import
 #giftCard{align-self:stretch;width:auto;box-sizing:border-box;margin:5px 8px 0;padding:5px 10px;line-height:1.15}
 #giftCard .gi{font-size:22px}#giftCard b{font-size:14px}#giftCard em{padding:2px 9px}
 #giftCard .gb{margin:3px 0 2px}#giftCard .gb>div{height:7px}#giftCard .gf{align-items:center}#giftCard .gf small{font-weight:400;color:#b9c4cd}
-</style></body>
+</style><style>
+#menu .dock #ctlRow{display:flex;gap:8px;margin:8px 0 2px;align-items:stretch}
+html body #menu #ctlRow #sides{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0;padding:4px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid #3e5a72;order:0}
+html body #menu #ctlRow #sides button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:none;color:#8fa6b8;font:700 13px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase;text-align:center}
+html body #menu #ctlRow #sides button[aria-pressed=true]{background:linear-gradient(#1f6aa5,#134a78);color:#fff;box-shadow:inset 0 0 0 1.5px #5fd0ff,0 0 10px rgba(95,208,255,.45)}
+html body #menu #ctlRow #sides button[aria-pressed=true] svg{color:#7ff0ff}
+html body #menu #howBtn{flex:none;width:88px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:14px;border:1.5px solid #e9a52b;background:linear-gradient(#3a2c10,#241b0a);color:#ffc53d;font:700 11.5px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+#howBtn b{width:22px;height:22px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font:700 15px Barlow,sans-serif}
+#how{width:min(360px,calc(100% - 28px));max-height:82vh;overflow:auto;padding:16px 18px;border:1.5px solid #5fd0ff;border-radius:18px;background:#132435;color:#fff;font:14px/1.4 Barlow,sans-serif;text-align:left}
+#how::backdrop{background:rgba(0,0,0,.7)}
+#how h3{margin:0 0 8px;font:700 24px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+#how .hg{margin:0;padding:8px 10px;border-radius:10px;border:1px solid #8a6a22;background:rgba(233,165,43,.14);color:#ffd27a}#how .hg small{display:block;font-weight:700;font-size:10px;opacity:.8}
+#how ol{margin:10px 0;padding-left:20px}#how li{margin-bottom:5px}#how .hc{margin:0 0 6px;font-size:12px;color:#a9bccb}
+#how button{position:sticky;bottom:0;width:100%;min-height:44px;margin-top:6px;border:0;border-radius:12px;background:#1f7fd0;color:#fff;font:700 17px 'Barlow Condensed',sans-serif;text-transform:uppercase}
+</style>
+</body>
 </html>
