@@ -2692,7 +2692,7 @@ function menuCount(){
   const line = $('mBest').textContent, fresh = count.d && count.day === todayNum() && Date.now() - count.at < 120000;
   (fresh ? Promise.resolve(count.d) : online.mine(todayNum()).then(d => { count = {d, day:todayNum(), at:Date.now()}; return d; })).then(d => { if (d.players && $('mBest').textContent === line) $('mBest').textContent += ' · ' + d.players.toLocaleString() + (d.players === 1 ? ' pilot today' : ' pilots today'); }).catch(() => {});
 }
-// total points: the best score of every challenge added up. The highest total on 31 January wins the gift
+// total points: the best score of every challenge added up. The highest total on ' + (window.giftDate || '31 January') + ' wins the gift
 const GIFT_DAY = 41, total = {me:null, at:0}; // flight 41 is 31 January
 function menuTotal(){}
 let myRank = null; // your place on the leaderboard, or the place you would have with a name
@@ -2802,7 +2802,7 @@ async function showTotal(){
     if (bDay !== n) return; total.me = d.me; const m = d.me;
     if (m && m.n && !m.named && !store.get('pilot-name')){ $('bList').before($('pilot')); $('pilot').hidden = false; }
     $('bNums').innerHTML = cell(m && m.total || 0, 'your points') + cell(m && m.rank || null, 'your rank') + cell(m && m.n || 0, 'of ' + d.days + ' flown');
-    $('bList').innerHTML = '<p class="live">🎁 The highest total on 31 January wins a mystery gift, for followers of <b style="font-size:inherit">@maydayx.fly</b> on Instagram. Your best score in every challenge counts, past ones too.</p>' + d.top.map(p => '<li' + (p.me ? ' class="me"' : '') + '><small>' + p.rank + '</small><span>' + flag(p.country) + ' ' + esc(p.name) + '</span><small>' + p.n + ' of ' + d.days + '</small><b>' + N(p.total) + '</b></li>').join('');
+    $('bList').innerHTML = '<p class="live">🎁 The highest total on ' + (window.giftDate || '31 January') + ' wins a mystery gift, for followers of <b style="font-size:inherit">@maydayx.fly</b> on Instagram. Your best score in every challenge counts, past ones too.</p>' + d.top.map(p => '<li' + (p.me ? ' class="me"' : '') + '><small>' + p.rank + '</small><span>' + flag(p.country) + ' ' + esc(p.name) + '</span><small>' + p.n + ' of ' + d.days + '</small><b>' + N(p.total) + '</b></li>').join('');
   } catch(e){ if (bDay === n) $('bList').textContent = 'Couldn\u2019t load the totals. Go back and try again.'; }
 }
 
@@ -3533,11 +3533,21 @@ function start(data){
   const load=()=>fetch('/api/mx_hidden',{method:'POST'}).then(r=>r.json()).then(d=>{ const key=JSON.stringify(d); if(d.error||key===last||S.mode!=='menu')return; last=key;
     const h=d.hidden||[], l=d.locked||{};
     for(const m of MISSIONS.values()){ m.hide=h.includes(m.id); m.lock=l[m.id]; m.soon=m.hide||m.lock!=null; }
-    featured(d.featured);
+    featured(d.featured); gift();
     const open=[...MISSIONS.values()].find(m=>!m.soon); if(!open)return;
     for(const t of $('tabs').children) t.hidden=![...MISSIONS.values()].some(m=>!m.hide&&(m.sec||'Real accidents')===t.textContent);
     selectMission(S.F&&S.F.mission&&!S.F.mission.soon?S.F.mission.id:open.id); }).catch(()=>{});
-  load(); setInterval(load,30000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)load(); });
+  // mystery gift card: progress comes only from scores earned by playing on this phone
+  const gift=()=>{ const open=[...MISSIONS.values()].filter(m=>!m.soon||store.get(m.storageKey)!=null), mine=open.map(m=>store.get(m.storageKey)).filter(v=>v!=null), pts=mine.reduce((a,v)=>a+(+v||0),0);
+    fetch('/api/mx_gift',{method:'POST',body:JSON.stringify({missions:open.map(m=>m.id),points:pts})}).then(r=>r.json()).then(d=>{
+      let c=$('giftCard'); const g=d.gift||{}; if(!g.title||!g.date){ if(c)c.remove(); return; }
+      if(!c){ c=document.createElement('div'); c.id='giftCard'; document.querySelector('#menu .mHead').after(c); }
+      const day=new Date(g.date+'T23:59:59+05:30'), when=day.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}), top=Math.max(d.top||0,pts), gap=top-pts, pc=top?Math.round(pts/top*100):0, N=v=>v.toLocaleString('en-IN');
+      window.giftDate=when;
+      c.innerHTML='<div class="gh"><span class="gi">🎁</span><div><b></b><small>'+mine.length+' / '+open.length+' Challenges</small></div><em>'+(Date.now()>day?'Closed':mine.length?'Rank #'+N(d.rank||1):'Not ranked')+'</em></div>'+
+        '<div class="gb"><div><i style="width:'+pc+'%"></i></div><span>👑</span></div><div class="gf"><span>YOU: '+N(pts)+' pts</span><small>'+(!mine.length?'Play to get ranked':gap?N(gap)+' pts behind':'You lead')+'</small><span>TOP: '+N(top)+' pts</span></div>';
+      c.querySelector('b').textContent=g.title+' • '+when; }).catch(()=>{}); };
+  load(); setInterval(load,30000); setInterval(gift,30000); new MutationObserver(()=>{ if(!$('menu').hidden)gift(); }).observe($('menu'),{attributes:true,attributeFilter:['hidden']}); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)load(); });
   const bt=$('boot'); setTimeout(()=>{bt.classList.add('out');setTimeout(()=>bt.remove(),500);},2200);
   requestAnimationFrame(frame);
 }
@@ -3793,5 +3803,20 @@ html body:not(.flip):not(.ckpt) #hud #radar{right:auto!important;left:5px!import
   d.querySelector('#iabCopy').onclick=e=>{ const done=()=>e.target.textContent='Link copied ✓', old=()=>{ const t=document.createElement('textarea'); t.value=url; d.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); };
     navigator.clipboard?navigator.clipboard.writeText(url).then(done,old):old(); };
   d.querySelector('#iabSkip').onclick=()=>d.remove(); })();</script>
-</body>
+<style>
+#giftCard{pointer-events:auto;margin:6px 8px 0;padding:8px 12px;border-radius:14px;border:2px solid #e8a93a;background:linear-gradient(135deg,#3a2c10ee,#14202cee);color:#fff;font-size:12px;line-height:1.25;box-shadow:0 0 14px #e8a93a55;flex:none}
+#giftCard .gh{display:flex;align-items:center;gap:10px}#giftCard .gh>div{flex:1;min-width:0}#giftCard .gi{font-size:28px}#giftCard b{display:block;color:#ffc94d;font-size:15px}
+#giftCard em{font-style:normal;font-weight:700;color:#ffc94d;border:1px solid #e8a93a88;border-radius:20px;padding:4px 10px;white-space:nowrap}
+#giftCard .gb{display:flex;align-items:center;gap:8px;margin:5px 0 3px}#giftCard .gb>div{flex:1;height:9px;border-radius:9px;background:repeating-linear-gradient(45deg,#7a231c 0 5px,#561a16 5px 10px);overflow:hidden}
+#giftCard i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1a,#ffd84d)}#giftCard .gf{display:flex;justify-content:space-between;font-weight:700;color:#ffc94d}#giftCard>small{color:#b9c4cd}
+</style><style>
+#giftCard{align-self:stretch;box-sizing:border-box;padding:5px 10px!important;margin-top:5px!important;font-size:11px;line-height:1.2}
+#giftCard .gi{font-size:22px}#giftCard b{font-size:14px}#giftCard em{padding:2px 9px}
+#giftCard .gb{margin:3px 0 2px}#giftCard .gb>div{height:7px}#giftCard>small{display:block;line-height:1.15}
+#giftCard .gf{justify-content:space-between}
+</style><style>
+#giftCard{align-self:stretch;width:auto;box-sizing:border-box;margin:5px 8px 0;padding:5px 10px;line-height:1.15}
+#giftCard .gi{font-size:22px}#giftCard b{font-size:14px}#giftCard em{padding:2px 9px}
+#giftCard .gb{margin:3px 0 2px}#giftCard .gb>div{height:7px}#giftCard .gf{align-items:center}#giftCard .gf small{font-weight:400;color:#b9c4cd}
+</style></body>
 </html>

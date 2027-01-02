@@ -139,6 +139,17 @@ async function handleApi(request,env){
     await db.prepare(`CREATE TABLE IF NOT EXISTS mx_featured(id INTEGER PRIMARY KEY,data TEXT)`).run();
     let feat={}; try{feat=JSON.parse((await db.prepare(`SELECT data FROM mx_featured WHERE id=1`).first())?.data||'{}')}catch(e){}
     const featOn=feat.show&&feat.mission;
+    if(fn==='mx_gift'){
+      const read=async()=>{try{return JSON.parse((await db.prepare(`SELECT data FROM mx_featured WHERE id=2`).first())?.data||'{}')}catch(e){return {}}};
+      if(b.key!=null){ if(!await isAdmin(b.key))return json({error:'Wrong password'},403);
+        if(b.save)await db.prepare(`INSERT OR REPLACE INTO mx_featured VALUES(2,?1)`).bind(JSON.stringify({title:String(b.save.title||'').trim().slice(0,40),date:/^\d{4}-\d\d-\d\d$/.test(b.save.date)?b.save.date:''})).run();
+        return json({gift:await read()}); }
+      const gift=await read(), ids=(Array.isArray(b.missions)?b.missions:[]).slice(0,80).map(String); let top=0,rank=1;
+      if(gift.title&&ids.length){ try{ const sums=`SELECT SUM(best) t FROM mx_scores WHERE mission IN (${ids.map(()=>'?').join(',')}) GROUP BY player`;
+        top=(await db.prepare(`SELECT MAX(t) n FROM (${sums})`).bind(...ids).first())?.n||0;
+        rank=((await db.prepare(`SELECT COUNT(*) n FROM (${sums}) WHERE t>?`).bind(...ids,b.points|0).first())?.n||0)+1; }catch(e){} }
+      return json({gift,top,rank});
+    }
     if(fn==='mx_admin_featured'){
       if(!await isAdmin(b.key))return json({error:'Wrong password'},403);
       if(b.save){ const t=(v,n)=>String(v||'').trim().slice(0,n);

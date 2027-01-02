@@ -18,7 +18,7 @@ label input:checked{background:#18b877}label input:checked::after{left:23px}
 </style>
 <main><h1>Admin</h1><p>Analytics are at the top, mission switches below. Switch a mission on to make it live. Missions that are off show as “Coming soon”.</p>
 <form class="card" id="login"><div class="row"><input id="key" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password"><button>Open</button></div></form>
-<p id="msg" role="status"></p><div id="stats" hidden></div><section class="card" id="fc" hidden><h3>Today’s featured game</h3><select id="fm" class="hint" aria-label="Game"></select>
+<p id="msg" role="status"></p><div id="stats" hidden></div><section class="card" id="gc" hidden><h3>Mystery gift</h3><input id="gt" class="hint" maxlength="40" placeholder="Title, e.g. Mystery Gift" aria-label="Gift title"><input id="gd" class="hint" type="date" aria-label="Gift date"><button id="gsave">Save gift</button> <span id="gmsg" role="status">Leave the title empty to hide the card.</span></section><section class="card" id="fc" hidden><h3>Today’s featured game</h3><select id="fm" class="hint" aria-label="Game"></select>
 <label>Show card on home screen<input type="checkbox" id="fs"></label><label>Play Now is ON<input type="checkbox" id="fl"></label>
 <input id="fu" class="hint" maxlength="60" placeholder="Unlock text, e.g. UNLOCK TODAY AT 7 PM" aria-label="Unlock text">
 <input id="ft" class="hint" maxlength="32" placeholder="Title (blank = game’s name)" aria-label="Title">
@@ -35,6 +35,7 @@ const api=async body=>{
   catch(e){ throw Error('Cannot reach the server. Open this page from your deployed site, not as a local file.'); }
   const d=await r.json().catch(()=>({error:'No server here. Deploy with _worker.js.'})); if(!r.ok||d.error)throw Error(d.error||'Request failed'); return d; };
 const api2=async body=>{ const r=await fetch('/api/mx_admin_featured',{method:'POST',body:JSON.stringify({key:$('key').value,...body})}), d=await r.json(); if(!r.ok||d.error)throw Error(d.error||'Request failed'); return d; };
+const api3=async body=>{ const r=await fetch('/api/mx_gift',{method:'POST',body:JSON.stringify({key:$('key').value,...body})}), d=await r.json(); if(!r.ok||d.error)throw Error(d.error||'Request failed'); return d; };
 const N=v=>Number(v||0).toLocaleString('en-IN');
 const el=(tag,text,cls)=>{ const e=document.createElement(tag); if(text!=null)e.textContent=text; if(cls)e.className=cls; return e; };
 function section(title,node){ const c=el('section',null,'card'); c.append(el('h3',title),node); $('stats').append(c); }
@@ -67,6 +68,7 @@ $('login').onsubmit=async e=>{ e.preventDefault(); $('msg').textContent='Loading
       row.querySelector('b').textContent=name; card.append(row);
       const [v,l,h]=row.querySelectorAll('input'), b={id,v,l,h}; v.checked=!off.includes(id)&&!(id in lk); l.checked=id in lk; h.value=lk[id]||''; b.was=val(b);
       v.onchange=()=>{ if(v.checked){l.checked=false;h.value='';} refresh(); }; l.onchange=()=>{ if(l.checked)v.checked=false; refresh(); }; h.oninput=refresh; boxes.push(b); }
+    const g=(await api3({})).gift||{}; $('gt').value=g.title||''; $('gd').value=g.date||''; $('gc').hidden=false;
     const f=(await api2({})).featured||{};
     $('fm').replaceChildren(...mx().map(([id,name])=>new Option(name,id))); if(f.mission)$('fm').value=f.mission;
     $('fs').checked=!!f.show; $('fl').checked=!!f.live; const dv=f.mission?f:{unlock:'UNLOCK TODAY AT 7 PM',title:'Hospital Landing',desc:'Emergency rooftop heli-pad & runway landing mission • Bonus +50% XP',badges:'+50% XP BONUS, SPECIAL EVENT, REWARD: 500 PTS'}; if(!f.mission)$('fm').value='hospital';
@@ -74,6 +76,7 @@ $('login').onsubmit=async e=>{ e.preventDefault(); $('msg').textContent='Loading
     $('msg').textContent=''; $('login').hidden=true; $('bar').hidden=false; refresh();
     loadStats().catch(e=>$('msg').textContent='Analytics not loaded: '+e.message);
   }catch(e){ $('msg').textContent=e.message; } };
+$('gsave').onclick=async()=>{ if($('gt').value.trim()&&!$('gd').value){ $('gmsg').textContent='Pick a date too.'; return; } $('gmsg').textContent='Saving…'; try{ await api3({save:{title:$('gt').value,date:$('gd').value}}); $('gmsg').textContent='Saved.'; }catch(e){ $('gmsg').textContent=e.message; } };
 $('fsave').onclick=async()=>{ $('fmsg').textContent='Saving…';
   try{ await api2({save:{mission:$('fm').value,show:$('fs').checked,live:$('fl').checked,unlock:$('fu').value,title:$('ft').value,desc:$('fd').value,badges:$('fb').value}}); $('fmsg').textContent='Saved.'; }
   catch(e){ $('fmsg').textContent=e.message; } };
