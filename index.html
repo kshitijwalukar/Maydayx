@@ -3662,7 +3662,7 @@ for(const z of GATE_Z){const g=new THREE.Mesh(gateGeo,new THREE.MeshBasicMateria
 function updateGates(){ const F=S.F; gateSet.visible=!!F&&S.mode==='fly'&&slopeOn&&!F.to&&!S.ground&&F.scene!=='h'; if(!gateSet.visible)return;
   const t=Math.tan((F.dead?6.3:3)*DEG), aim=F.aim||(F.dead?420:300);
   for(const g of gateSet.children){ const z=g.position.z, y=t*(z+aim)+(F.a.ship?4:0); g.position.y=y; g.visible=z<S.z-80&&z<(F.from||(F.dead?1700:1500))+600;
-    g.material.color.set(Math.abs(S.x)<45&&Math.abs(S.y-(t*(S.z+aim)))<30?0x5dffa0:0xffb02e); } }
+    } }
 function mxSharpen(){const an=renderer.capabilities.getMaxAnisotropy();waveTex.anisotropy=an;waveTex.needsUpdate=true;
   world.traverse(o=>{const m=o.material;if(m&&m.map){m.map.anisotropy=an;m.map.needsUpdate=true;}
     if(m&&(m.normalMap===waveTex||m.userData.water)){ // two wave layers moving against each other: no more tiled stripes
