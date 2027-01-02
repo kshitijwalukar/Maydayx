@@ -677,8 +677,8 @@ function flight(n){
   if (n === 4){ F.a = {...a, len:950}; F.stop = 800; F.tz = [150, 350]; F.box = true; F.ch = {...ch, name:'Red box', goal:'Touch down softer than 150 fpm, within 5 m of the centreline, then park the whole plane inside the red box', ok:R => Math.abs(R.err) <= 3 && R.td.fpm < 150 && Math.abs(R.td.x) <= 5}; } // Pakyong, 25 Dec: a very short runway, so the best place to touch down is earlier too
   if (n === 5){ F.fogX = 5; F.lightX = 3.2; F.vary = true; } // Amritsar, 26 Dec: fog five times as thick, a new start on every try
   if (n === 6){ // 27 Dec: a C-130 on an aircraft carrier. The ship sails into the wind, so the plane comes in slowly over the deck
-    Object.assign(F, {craft:'herc', tod:'morning', wx:'clear', ws:15, wrel:F.wrel < 0 ? -20 : 20, gust:3, spot:null, stop:290, mark:32, roll:224, tz:[24, 40], sunAz:-150, nose:14.6, vr:2550, vs:52, vmin:85, from:1400, aim:37, fall:[70, 8, 60]});
-    F.ch = {...ch, name:'Carrier landing', goal:'Touch down in the green box or you will roll off the ship. Stop within 5 m of the red line', ok:R => Math.abs(R.err) <= 5}; }
+    Object.assign(F, {craft:'herc', tod:'morning', wx:'clear', ws:15, wrel:F.wrel < 0 ? -20 : 20, gust:3, spot:null, stop:254, mark:34, roll:205, tz:[20, 48], sunAz:-150, nose:14.6, vr:2550, vs:52, vmin:85, from:1400, aim:37, fall:[70, 8, 60]});
+    F.ch = {...ch, name:'Carrier landing', goal:'Touch down in the green box or you will roll off the ship. Stop within 12 m of the red line', ok:R => Math.abs(R.err) <= 12}; }
   if (n === 7){ // Kochi, 28 Dec: gusts up to 50 kt and three pockets of windshear, all from the side
     Object.assign(F, {ws:22, gust:20, wmax:50, wrel:F.wrel < 0 ? -90 : 90, bite:.01, shear:[[1100, 170, 34, 3], [620, 140, 32, 3], [210, 110, 20, 2]]});
     F.ch = {...ch, name:'Windshear', goal:'Crosswind gusts up to 50 kt and sudden windshear: touch down softer than 350 fpm'}; }
@@ -1540,7 +1540,7 @@ function buildShip(F){
   const tg = new THREE.ShapeGeometry(sh), tp = tg.attributes.position, tu = tg.attributes.uv; for (let i = 0; i < tp.count; i++) tu.setXY(i, (tp.getX(i) + 42) / 84, (tp.getY(i) * 3072 / 304 + 20) / 3072); tg.rotateX(-Math.PI / 2); add(tg, STD({map:dt, roughness:.95, envMapIntensity:.3}), 0, 0, 0).castShadow = false;
   const red = slab(23, 2.2, 0, -F.stop, new THREE.MeshBasicMaterial({color:C('#ff1a1a'), transparent:true, depthWrite:false, toneMapped:false})); red.position.y = .04; red.renderOrder = 2;
   { const c = '#19e07a', m = o => new THREE.MeshBasicMaterial({color:C(c), transparent:true, opacity:o, depthWrite:false, toneMapped:false}), q = (w, h, x, z, o) => { const b = slab(w, h, x, z, m(o)); b.position.y = .05; b.renderOrder = 2; }; // the box to touch down in
-    q(23, 16, 0, -F.mark, .42); for (const e of [-8, 8]) q(23, .8, 0, -F.mark + e, 1); for (const e of [-11.3, 11.3]) q(.6, 16, e, -F.mark, 1); }
+    q(23, 28, 0, -F.mark, .42); for (const e of [-14, 14]) q(23, .8, 0, -F.mark + e, 1); for (const e of [-11.3, 11.3]) q(.6, 28, e, -F.mark, 1); }
   // edges: catwalks, side openings, the stern
   const dk = grey('#23282b'), md = grey('#7d878c'); for (const [x, z, d] of [[20.6, -120, 26], [20.6, -190, 26], [-20.6, -140, 26]]) box(1.2, 7, d, x, -8.5, z, dk); box(26, 5.5, .6, 0, -8, 1.3, dk); box(16, 2.4, .8, 0, -13, 1, dk);
   for (const [x, z, d] of [[-19.9, -31, 58], [-40.4, -150, 100], [36.6, -150, 150]]) box(1.5, .3, d, x, -1.3, z, md);
@@ -2537,7 +2537,7 @@ async function showMissionBoard(m, tab){ boardMission = m; boardTab = tab || 'fl
     t.className = boardTab === key ? 'on' : 'ghost'; }
   $('bTabs').prepend($('bTabFlight')); $('bTabs').append($('bTabOverall'));
   const clean = x => x.label.replace(/^\d+\.\s*/, '');
-  let pk = $('bPick'); if (!pk){ pk = document.createElement('select'); pk.id = 'bPick'; pk.setAttribute('aria-label','Choose mission'); pk.style.cssText = 'width:100%;min-height:46px;margin:8px 0;padding:0 12px;border-radius:10px;font:600 16px Barlow,sans-serif;background:#123e66;color:#fff;border:2px solid #5fd0ff'; $('bTabs').after(pk); pk.onchange = () => showMissionBoard(MISSIONS.get(pk.value), 'flight'); }
+  let pk = $('bPick'); if (!pk){ pk = document.createElement('select'); pk.id = 'bPick'; pk.setAttribute('aria-label','Choose mission'); pk.style.cssText = 'width:100%;min-height:46px;margin:8px 0;padding:0 12px;border-radius:10px;font:600 16px Barlow,sans-serif;background:#123e66;color:#fff;border:2px solid #5fd0ff'; $('bTabs').after(pk); pk.onchange = () => showMissionBoard(MISSIONS.get(pk.value), boardTab); }
   pk.innerHTML = [...MISSIONS.values()].filter(x => !x.soon).map(x => '<option value="' + x.id + '">' + esc(clean(x)) + '</option>').join(''); pk.value = m.id; pk.hidden = boardTab === 'overall';
   $('pilot').hidden = true; $('menu').hidden = true; $('board').hidden = false; $('bList').textContent = 'Loading…';
   const nm = store.get('pilot-name') || 'You';
@@ -3245,7 +3245,7 @@ SPEC.xind=S_(W,'#ff9933','#138808',2,'BHARAT',{flag:true,text:'#000080'});
 SPEC.x23=S_(W,'#1f5fbf','#5ab0ff',4,'A380',{hump:2});
 SPEC.x24=S_(W,'#1565c0','#f5c400',6,'AN-225',{fins:true});
 SPEC.x25=S_(W,'#1d2f5f','#c8102e',6,'ROC',{twin:true,fins:true});
-add3('Special landings','Carrier Deck','Open sea','A cargo plane must land on a moving aircraft carrier. The deck is short. Touch down in the green box.','Stop within 5 metres of the red line.','',()=>flight(6));
+add3('Special landings','Carrier Deck','Open sea','A cargo plane must land on a moving aircraft carrier. The deck is short. Touch down in the green box.','Stop within 12 metres of the red line.','',()=>flight(6));
 add3('Special landings','Park in the Box','Precision challenge','A very short runway with a red parking box. Land softly, then stop with the whole plane inside the box.','Land soft and park in the box.','',()=>flight(4));
 add3('Giant aircraft','Airbus A380','Largest mass-produced passenger airliner','Two full passenger decks and four engines. She is heavy, so begin your flare early.','Touch down softer than 200 fpm.','x23',big(1,'A380','Softer than 200 fpm',R=>R.td.fpm<200,{weak:.8}));
 add3('Giant aircraft','Antonov An-225 Mriya','Heaviest plane ever built','Six engines and twin tail fins. The only one built was destroyed in 2022. Here she flies once more.','Very heavy: stop within 40 metres of the line.','x24',big(2,'Mriya','Stop within 40 m of the line',R=>Math.abs(R.err)<=40,{weak:.7}));
@@ -3350,8 +3350,8 @@ function medKit(h){ const K=mxKit(), red='#d4141c', white='#ffffff';
 function harden(F){ const m=F.mission; if(!m||F.hard)return; F.hard=true; const i=[...MISSIONS.values()].filter(x=>x.sec===m.sec).indexOf(m);
   if(F.to){ F.to=[...F.to]; F.to[8]=F.to[8]*1.35+3; F.ws=Math.round(F.to[8]*2); return; }
   let ws=12+(i%5)*2, gust=4+(i%4)*2;
-  if(F.dead){ ws=13+(i%3); gust=5; } if(F.wx==='fog'){ ws=8; gust=3; } if(F.scene==='h'){ ws=15; gust=7; } if(F.scene==='r'){ ws=12; gust=5; } if(F.a.ship){ ws=Math.min(ws,16); gust=Math.min(gust,6); }
-  F.ws=Math.max(F.ws,ws); F.gust=Math.max(F.gust,gust); const side=F.wrel<0?-1:1; F.wrel=side*Math.max(Math.abs(F.wrel),65+(i%3)*10);
+  if(F.dead){ ws=13+(i%3); gust=5; } if(F.wx==='fog'){ ws=8; gust=3; } if(F.scene==='h'){ ws=15; gust=7; } if(F.scene==='r'){ ws=12; gust=5; } if(F.a.ship){ ws=Math.min(ws,12); gust=Math.min(gust,3); }
+  F.ws=F.a.ship?ws:Math.max(F.ws,ws); F.gust=F.a.ship?gust:Math.max(F.gust,gust); const side=F.wrel<0?-1:1; F.wrel=side*Math.max(Math.abs(F.wrel),65+(i%3)*10);
   F.wfrom=(((F.a.hdg||0)+F.wrel)%360+360)%360; }
 function lockPop(m){ const d=document.createElement('div'); d.style.cssText='position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#000a;padding:24px';
   d.innerHTML='<div style="background:#132435;color:#fff;border:1px solid #5fd0ff;border-radius:18px;padding:22px;max-width:340px;text-align:center"><div style="font-size:40px">🔒</div><h3>'+esc(m.label)+'</h3><p>'+esc(m.lock||'Coming soon')+'</p><button style="min-height:46px;width:100%">OK</button></div>';
